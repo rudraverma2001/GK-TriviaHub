@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getUser();
+  await supabase.auth.getClaims(); // checks the token here and refreshes it when it is about to expire
   return response;
 }
 

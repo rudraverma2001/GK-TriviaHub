@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { SITE_NAME } from '@/lib/env';
 import { initials } from '@/lib/format';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getAuthUser } from '@/lib/supabase/server';
 import { NavLinks } from './NavLinks';
 import { SignOutButton } from './UserMenu';
 
 export async function AppHeader() {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getAuthUser(supabase);
   let name = '';
   let isAdmin = false;
   if (data.user) {

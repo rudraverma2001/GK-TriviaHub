@@ -1,12 +1,12 @@
 import { HomeBrowser } from '@/features/quizzes/HomeBrowser';
 import type { QuizCard } from '@/features/quizzes/types';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getAuthUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getAuthUser(supabase);
   const [quizzes, collections, results] = await Promise.all([
     supabase.from('quiz_cards').select('*').order('released_at', { ascending: false }),
     supabase.from('collections').select('id, name').order('position').order('name'),

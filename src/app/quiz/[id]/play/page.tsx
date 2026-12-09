@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { Player } from '@/features/player/Player';
 import type { AttemptInfo, Paper } from '@/features/quizzes/types';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getAuthUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Quiz' };
@@ -14,7 +14,7 @@ export default async function PlayPage({ params }: { params: Promise<{ id: strin
   if (!paper) notFound();
 
   // Signed-in learners get a server-side timer. This also resumes an attempt already in progress.
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getAuthUser(supabase);
   let attempt: AttemptInfo | null = null;
   if (auth.user) {
     const { data, error } = await supabase.rpc('start_attempt', { p_quiz_id: id });

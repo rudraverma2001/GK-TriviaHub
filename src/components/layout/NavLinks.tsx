@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -10,12 +11,15 @@ const NAV = [
 
 export function NavLinks() {
   const path = usePathname();
+  const [target, setTarget] = useState<string | null>(null);
+  useEffect(() => setTarget(null), [path]);
+  const shown = target ?? path; // highlight the tab right when it is clicked
   return (
     <nav aria-label="Main" className="flex flex-wrap gap-1.5">
       {NAV.map((n) => {
-        const on = n.href === '/' ? path === '/' || path.startsWith('/quiz') || path.startsWith('/results') : path.startsWith(n.href);
+        const on = n.href === '/' ? shown === '/' || shown.startsWith('/quiz') || shown.startsWith('/results') : shown.startsWith(n.href);
         return (
-          <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined}
+          <Link key={n.href} href={n.href} onClick={() => setTarget(n.href)} aria-current={on ? 'page' : undefined}
                 className={`rounded-lg px-3.5 py-2 text-sm ${on ? 'bg-brand font-semibold text-white' : 'text-[#c7c4f0] hover:bg-night-2'}`}>
             {n.label}
           </Link>

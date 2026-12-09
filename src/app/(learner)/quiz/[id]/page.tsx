@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatDate, formatMarks } from '@/lib/format';
 import type { QuizCard } from '@/features/quizzes/types';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getAuthUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const supabase = await createClient();
   const [{ data: auth }, { data: quiz }] = await Promise.all([
-    supabase.auth.getUser(),
+    getAuthUser(supabase),
     supabase.from('quiz_cards').select('*').eq('id', id).maybeSingle(),
   ]);
   if (!quiz) notFound();

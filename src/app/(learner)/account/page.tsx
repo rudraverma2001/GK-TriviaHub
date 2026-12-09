@@ -1,13 +1,13 @@
 import { redirect } from 'next/navigation';
 import { AccountForm } from '@/features/account/AccountForm';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getAuthUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Account' };
 
 export default async function AccountPage() {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getAuthUser(supabase);
   if (!data.user) redirect('/sign-in');
   const { data: profile } = await supabase.from('profiles').select('display_name').eq('id', data.user.id).single();
   return (
