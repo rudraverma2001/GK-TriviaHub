@@ -35,3 +35,7 @@ Set `CRON_SECRET` in Vercel so only Vercel can trigger it.
 ## First admin
 
 Sign up once on the site, then run `supabase/make_me_admin.sql` in the SQL Editor with your own email (do not commit your edited copy).
+
+## Optional sample data
+
+`supabase/sample_quiz.sql` adds one small released quiz so you can try the learner side before the admin screens exist. The removal lines are at the bottom of the file.
