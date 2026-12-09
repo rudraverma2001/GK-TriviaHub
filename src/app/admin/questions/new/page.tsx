@@ -1,4 +1,4 @@
-import { QuestionEditor, type EditorInitial } from '@/features/questions/QuestionEditor';
+import { QuestionEditor, blankQuestion } from '@/features/questions/QuestionEditor';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -11,9 +11,5 @@ export default async function NewQuestionPage() {
     supabase.from('tags').select('id, name').order('name'),
     supabase.from('app_settings').select('value').eq('key', 'time_sensitive_default_note').maybeSingle(),
   ]);
-  const initial: EditorInitial = {
-    id: null, type: 'mcq', body: null, bodyText: '', imagePath: null, options: ['', '', '', ''], correctOption: null,
-    accepted: [''], difficulty: 'medium', categoryId: null, tagIds: [], explanation: null, timeSensitive: false, note: '', status: 'saved',
-  };
-  return <QuestionEditor initial={initial} categories={cats.data ?? []} tags={tags.data ?? []} defaultNote={String(setting.data?.value ?? '')} usage={[]} />;
+  return <QuestionEditor initial={blankQuestion()} categories={cats.data ?? []} tags={tags.data ?? []} defaultNote={String(setting.data?.value ?? '')} usage={[]} />;
 }

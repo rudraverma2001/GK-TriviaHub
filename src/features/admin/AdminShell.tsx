@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { SITE_NAME } from '@/lib/env';
 
 const NAV = [
+  { href: '/admin/quizzes', label: 'Quizzes' },
   { href: '/admin/questions', label: 'Question bank' },
   { href: '/admin/categories', label: 'Categories & tags' },
 ];

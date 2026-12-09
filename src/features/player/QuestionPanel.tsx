@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { RichContent, questionImageUrl } from '@/components/rich/RichContent';
 import { formatMarks } from '@/lib/format';
 import type { PaperQuestion } from '@/features/quizzes/types';
@@ -7,10 +8,10 @@ import type { QState } from './usePlayer';
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function QuestionPanel({
-  q, number, total, state, pick, lockedAnswer, onPick, disabled,
+  q, number, total, state, pick, lockedAnswer, onPick, disabled, footer,
 }: {
   q: PaperQuestion; number: number; total: number; state: QState; pick: string; lockedAnswer?: string;
-  onPick: (value: string) => void; disabled: boolean;
+  onPick: (value: string) => void; disabled: boolean; footer?: ReactNode;
 }) {
   const image = questionImageUrl(q.image_path);
   const shown = lockedAnswer ?? pick;
@@ -63,6 +64,7 @@ export function QuestionPanel({
           <p className="text-[13px] text-muted">Spelling counts · not case-sensitive · extra spaces ignored</p>
         </div>
       )}
+      {footer}
     </section>
   );
 }

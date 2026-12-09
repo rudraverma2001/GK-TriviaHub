@@ -22,11 +22,19 @@ export type EditorInitial = {
 };
 export type Usage = { quiz_id: string; title: string; status: 'draft' | 'released' | 'archived'; created_at: string; released_at: string | null; attempts: number }[];
 
+export const blankQuestion = (): EditorInitial => ({
+  id: null, type: 'mcq', body: null, bodyText: '', imagePath: null, options: ['', '', '', ''], correctOption: null,
+  accepted: [''], difficulty: 'medium', categoryId: null, tagIds: [], explanation: null, timeSensitive: false, note: '', status: 'saved',
+});
+
 const LETTERS = ['A', 'B', 'C', 'D'];
 const blank = (t: string) => !t.replace(/\s/g, '');
 
-export function QuestionEditor({ initial, categories, tags: initialTags, defaultNote, usage }: {
-  initial: EditorInitial; categories: { id: string; name: string }[]; tags: Tag[]; defaultNote: string; usage: Usage;
+export type EmbeddedOptions = { onSaved: (id: string) => void; onCancel: () => void };
+
+/** `embedded` is used inside the quiz builder: no page chrome, no drafts, and the caller decides what happens after saving. */
+export function QuestionEditor({ initial, categories, tags: initialTags, defaultNote, usage, embedded }: {
+  initial: EditorInitial; categories: { id: string; name: string }[]; tags: Tag[]; defaultNote: string; usage: Usage; embedded?: EmbeddedOptions;
 }) {
   const router = useRouter();
   const [s, setS] = useState(initial);
@@ -71,6 +79,7 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
     const res = data as { id: string; rescored: number };
     const text = (status === 'draft' ? 'Saved as a draft.' : 'Saved.') +
       (res.rescored > 0 ? ` ${res.rescored} stored result${res.rescored === 1 ? ' was' : 's were'} rescored with the new answer.` : '');
+    if (embedded) { embedded.onSaved(res.id); return; }
     if (!s.id) { router.replace(`/admin/questions/${res.id}?saved=1`); return; }
     setS((p) => ({ ...p, status }));
     setMsg({ ok: true, text }); router.refresh();
@@ -90,7 +99,7 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/questions" className="text-sm font-semibold text-brand hover:underline">← Question bank</Link>
+        {!embedded && <Link href="/admin/questions" className="text-sm font-semibold text-brand hover:underline">← Question bank</Link>}
         <h1 className="font-display text-2xl font-bold sm:text-3xl">{s.id ? 'Edit question' : 'New question'}</h1>
         {s.id && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.status === 'draft' ? 'bg-[#fef3c7] text-[#92400e]' : 'bg-[#dcfce7] text-good'}`}>{s.status === 'draft' ? 'Draft' : 'Saved'}</span>}
       </div>
@@ -231,10 +240,12 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`rounded-xl p-3 text-sm font-medium ${msg.ok ? 'bg-[#dcfce7] text-good' : 'bg-[#fde2e4] text-danger'}`}>{msg.text}</p>}
 
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-3 border-t border-line bg-cream/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">
-        <button type="button" disabled={busy} onClick={() => save('saved')} className="h-11 rounded-[10px] bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
-        <button type="button" disabled={busy || inLiveQuiz} onClick={() => save('draft')} title={inLiveQuiz ? 'Not available: this question is in a released quiz' : undefined}
-                className="h-11 rounded-[10px] border border-line-strong bg-white px-6 text-[15px] font-semibold disabled:opacity-40">Save to draft</button>
-        <Link href="/admin/questions" className="inline-flex h-11 items-center px-3 text-sm font-semibold text-muted hover:underline">Cancel</Link>
+        <button type="button" disabled={busy} onClick={() => save('saved')} className="h-11 rounded-[10px] bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{busy ? 'Saving…' : embedded ? 'Save question' : 'Save'}</button>
+        {!embedded && <button type="button" disabled={busy || inLiveQuiz} onClick={() => save('draft')} title={inLiveQuiz ? 'Not available: this question is in a released quiz' : undefined}
+                className="h-11 rounded-[10px] border border-line-strong bg-white px-6 text-[15px] font-semibold disabled:opacity-40">Save to draft</button>}
+        {embedded
+          ? <button type="button" onClick={embedded.onCancel} className="inline-flex h-11 items-center px-3 text-sm font-semibold text-muted hover:underline">Cancel</button>
+          : <Link href="/admin/questions" className="inline-flex h-11 items-center px-3 text-sm font-semibold text-muted hover:underline">Cancel</Link>}
       </div>
     </div>
   );

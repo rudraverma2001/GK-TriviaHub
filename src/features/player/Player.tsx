@@ -8,6 +8,13 @@ import { Legend, LockIcon, QuestionGrid, SegmentBar } from './QuestionNav';
 import { QuestionPanel } from './QuestionPanel';
 import { usePlayer } from './usePlayer';
 
+function NavButton({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" {...rest}
+            className="h-12 whitespace-nowrap rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold disabled:opacity-40 sm:px-5">{children}</button>
+  );
+}
+
 export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo | null }) {
   const p = usePlayer(paper, attempt);
   const [confirm, setConfirm] = useState(false);
@@ -19,18 +26,29 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
 
   const go = (i: number) => { p.setIndex(Math.min(Math.max(i, 0), qs.length - 1)); setSheet(false); setConfirm(false); };
 
-  const actions = (
-    <div className="flex items-center gap-2.5">
-      <button type="button" onClick={() => go(index - 1)} disabled={index === 0}
-              className="h-12 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold disabled:opacity-40">Previous</button>
-      <button type="button" onClick={p.lock} disabled={over || state !== 'selected'}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-locked px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 lg:flex-none">
-        <LockIcon size={16} />{state === 'locked' ? 'Locked' : 'Lock answer'}
-      </button>
-      <button type="button" onClick={() => go(index + 1)} disabled={index === qs.length - 1}
-              className="h-12 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold disabled:opacity-40">Next</button>
+  const lockLabel = state === 'locked' ? 'Locked' : 'Lock answer';
+  const note = state === 'locked' ? 'Locked. This answer is final and will be scored.'
+    : state === 'selected' ? 'Not locked yet, so it won\u2019t be scored. Tap the option again to clear it.'
+    : 'Pick an option, then lock it to count it. Tap a selected option again to clear it.';
+
+  const prevBtn = <NavButton onClick={() => go(index - 1)} disabled={index === 0}>← Previous</NavButton>;
+  const nextBtn = <NavButton onClick={() => go(index + 1)} disabled={index === qs.length - 1}>Next →</NavButton>;
+  const lockBtn = (extra: string) => (
+    <button type="button" onClick={p.lock} disabled={over || state !== 'selected'}
+            className={`flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-locked px-4 sm:px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 ${extra}`}>
+      <LockIcon size={16} />{lockLabel}
+    </button>
+  );
+
+  // Laptop (as designed): the note and Lock button sit at the bottom of the question card, Previous and Next sit under it.
+  const cardFooter = (
+    <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
+      <span className="min-w-[240px] flex-1 text-[13px] leading-normal text-muted">{note}</span>
+      {lockBtn('')}
     </div>
   );
+  // Phone: one bottom bar with all three buttons.
+  const phoneBar = <div className="flex items-center gap-2.5">{prevBtn}{lockBtn('flex-1')}{nextBtn}</div>;
 
   return (
     <div className="flex min-h-screen flex-col bg-cream">
@@ -58,9 +76,9 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
           )}
 
           <QuestionPanel key={q.id} q={q} number={index + 1} total={qs.length} state={state} pick={p.picks[q.id] ?? ''}
-                         lockedAnswer={p.locked[q.id]} onPick={(v) => p.setPick(q.id, v)} disabled={over} />
+                         lockedAnswer={p.locked[q.id]} onPick={(v) => p.setPick(q.id, v)} disabled={over} footer={cardFooter} />
 
-          <div className="hidden lg:block">{actions}</div>
+          <div className="hidden justify-between lg:flex">{prevBtn}{nextBtn}</div>
           {p.guest && <p className="text-[13px] text-muted">You are a guest. Your result won&apos;t be saved.</p>}
         </main>
 
@@ -71,7 +89,7 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 py-3 lg:hidden">{actions}</div>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 py-3 lg:hidden">{phoneBar}</div>
 
       {sheet && (
         <div className="fixed inset-0 z-40 flex items-end bg-ink/50 lg:hidden" onClick={() => setSheet(false)}>
