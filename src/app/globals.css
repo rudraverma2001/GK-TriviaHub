@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+/* Colours from the approved Indigo design. Change them here and the whole site follows. */
+@theme {
+  --color-ink: #16152b;
+  --color-muted: #5b5977;
+  --color-cream: #f7f6f2;
+  --color-line: #e3e1ee;
+  --color-line-strong: #c9c7d9;
+  --color-night: #1e1b4b; /* header, sidebar, sign-in panel */
+  --color-night-2: #312e81; /* timer pill */
+  --color-brand: #4338ca; /* buttons, active tabs */
+  --color-brand-dark: #2e2791;
+  --color-brand-soft: #eef0ff;
+  --color-gold: #fcd34d; /* logo, submit, admin badge */
+  --color-picked: #1d4ed8; /* selected answer */
+  --color-picked-soft: #dbeafe;
+  --color-locked: #5b21b6; /* locked answer */
+  --color-alert: #d97706; /* notification dot */
+  --color-note: #fffbeb;
+  --color-note-line: #f3d88a;
+  --color-danger: #9f1239;
+  --color-good: #166534;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
