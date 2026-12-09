@@ -6,18 +6,20 @@ import { useState } from 'react';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { PasswordField } from '@/components/ui/PasswordField';
 import { createClient } from '@/lib/supabase/client';
 
 type Mode = 'signin' | 'signup';
 
-export function SignInForm({ initialError }: { initialError?: string }) {
+export function SignInForm({ initialError, initialInfo }: { initialError?: string; initialInfo?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('signin');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError ?? '');
-  const [info, setInfo] = useState('');
+  const [info, setInfo] = useState(initialInfo ?? '');
 
   const origin = () => window.location.origin;
 
@@ -35,6 +37,10 @@ export function SignInForm({ initialError }: { initialError?: string }) {
     e.preventDefault();
     setError('');
     setInfo('');
+    if (mode === 'signup' && !name.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
     if (password.length < 8) {
       setError('Use at least 8 characters for the password.');
       return;
@@ -52,7 +58,7 @@ export function SignInForm({ initialError }: { initialError?: string }) {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${origin()}/auth/callback` },
+        options: { emailRedirectTo: `${origin()}/auth/callback`, data: { full_name: name.trim() } },
       });
       if (error) setError(error.message);
       else if (data.session) {
@@ -116,9 +122,13 @@ export function SignInForm({ initialError }: { initialError?: string }) {
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-5">
+        {mode === 'signup' && (
+          <Field id="name" label="Your name" type="text" autoComplete="name" required maxLength={60} placeholder="How should we show your name?"
+                 value={name} onChange={(e) => setName(e.target.value)} />
+        )}
         <Field id="email" label="Email" type="email" autoComplete="email" required placeholder="you@example.com"
                value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field id="password" label="Password" type="password" required placeholder="At least 8 characters"
+        <PasswordField id="password" label="Password" required placeholder="At least 8 characters"
                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                value={password} onChange={(e) => setPassword(e.target.value)} />
         {mode === 'signin' && (

@@ -9,9 +9,11 @@ export async function AppHeader() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   let name = '';
+  let isAdmin = false;
   if (data.user) {
-    const { data: profile } = await supabase.from('profiles').select('display_name').eq('id', data.user.id).single();
+    const { data: profile } = await supabase.from('profiles').select('display_name, role').eq('id', data.user.id).single();
     name = profile?.display_name || data.user.email || 'You';
+    isAdmin = profile?.role === 'admin';
   }
 
   return (
@@ -27,8 +29,11 @@ export async function AppHeader() {
         <div className="flex items-center gap-2">
           {data.user ? (
             <>
-              <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-gold text-[13px] font-bold text-ink">{initials(name)}</span>
-              <span className="hidden text-sm font-medium sm:inline">{name}</span>
+              {isAdmin && <Link href="/admin" className="rounded-lg bg-gold px-3 py-1.5 text-sm font-bold text-ink hover:opacity-90">Admin</Link>}
+              <Link href="/account" className="flex items-center gap-2 rounded-lg p-1 hover:bg-night-2" title="Your account">
+                <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-gold text-[13px] font-bold text-ink">{initials(name)}</span>
+                <span className="hidden text-sm font-medium sm:inline">{name}</span>
+              </Link>
               <SignOutButton />
             </>
           ) : (

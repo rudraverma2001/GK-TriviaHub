@@ -1,0 +1,56 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { SITE_NAME } from '@/lib/env';
+
+const NAV = [
+  { href: '/admin/questions', label: 'Question bank' },
+  { href: '/admin/categories', label: 'Categories & tags' },
+];
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+
+  const nav = (
+    <nav aria-label="Admin" className="flex flex-col gap-1">
+      {NAV.map((n) => {
+        const on = path.startsWith(n.href);
+        return (
+          <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={on ? 'page' : undefined}
+                className={`flex items-center justify-between rounded-[10px] px-3 py-[11px] text-sm font-semibold ${on ? 'bg-brand-soft text-night' : 'text-[#c7c4f0] hover:bg-night-2'}`}>
+            {n.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <header className="flex items-center gap-3 bg-night px-4 py-3 text-white lg:hidden">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu"
+                className="flex size-10 items-center justify-center rounded-lg hover:bg-night-2">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
+        <span className="font-display text-base font-semibold">{SITE_NAME}</span>
+        <span className="ml-auto rounded-md bg-gold px-2 py-0.5 text-[11px] font-bold text-ink">ADMIN</span>
+      </header>
+      {open && <div className="bg-night px-4 pb-4 lg:hidden">{nav}</div>}
+
+      <aside className="hidden w-60 flex-none flex-col gap-7 bg-night px-4 py-6 text-white lg:flex">
+        <div className="flex items-center gap-2.5 px-2">
+          <span aria-hidden className="flex size-[34px] items-center justify-center rounded-[10px] bg-gold font-display text-lg font-bold text-ink">G</span>
+          <span className="font-display text-base font-semibold leading-tight">{SITE_NAME}</span>
+        </div>
+        <span className="mx-2 w-fit rounded-md bg-gold px-2 py-0.5 text-[11px] font-bold text-ink">ADMIN</span>
+        {nav}
+        <Link href="/" className="mt-auto rounded-lg px-3 py-2 text-sm text-[#c7c4f0] hover:bg-night-2">&larr; View the site</Link>
+      </aside>
+
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-9">{children}</main>
+    </div>
+  );
+}

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Field } from '@/components/ui/Field';
+import { PasswordField } from '@/components/ui/PasswordField';
 import { createClient } from '@/lib/supabase/client';
 
 export default function ResetPage() {
@@ -23,7 +23,7 @@ export default function ResetPage() {
     <main className="flex min-h-screen items-center justify-center px-6">
       <form onSubmit={submit} className="flex w-full max-w-[420px] flex-col gap-5">
         <h1 className="font-display text-3xl font-bold">Choose a new password</h1>
-        <Field id="pw" label="New password" type="password" autoComplete="new-password" required
+        <PasswordField id="pw" label="New password" autoComplete="new-password" required
                value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <Button type="submit">Save password</Button>

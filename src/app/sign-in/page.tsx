@@ -11,8 +11,8 @@ const sample = [
   { l: 'D', t: 'London' },
 ];
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
+  const { error, notice } = await searchParams;
   return (
     <main className="flex min-h-screen flex-wrap bg-cream">
       <section className="hidden min-w-0 flex-[1_1_480px] flex-col justify-between gap-12 bg-night p-14 text-white lg:flex">
@@ -49,7 +49,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <div aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-night font-display text-xl font-bold text-gold">G</div>
           <span className="font-display text-xl font-semibold">{SITE_NAME}</span>
         </div>
-        <SignInForm initialError={error ? 'That link has expired. Please try again.' : undefined} />
+        <SignInForm
+          initialError={error ? 'That link has expired or was already used. Sign in below, or use “Forgot password?”.' : undefined}
+          initialInfo={notice === 'confirmed' ? 'If you just confirmed your email, you are all set. Please sign in below.' : undefined}
+        />
       </section>
     </main>
   );

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  if (searchParams.get('error')) return NextResponse.redirect(`${origin}/sign-in?error=link`);
   const next = searchParams.get('next') ?? '/';
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
@@ -13,5 +14,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${safeNext}`);
   }
-  return NextResponse.redirect(`${origin}/sign-in?error=link`);
+  // The code can only be swapped in the browser that asked for it. When someone opens the email on
+  // another device or app, their email is still confirmed, so send them to sign in.
+  return NextResponse.redirect(`${origin}/sign-in?notice=confirmed`);
 }
