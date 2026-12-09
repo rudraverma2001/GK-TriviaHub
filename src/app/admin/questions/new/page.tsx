@@ -1,4 +1,5 @@
-import { QuestionEditor, blankQuestion } from '@/features/questions/QuestionEditor';
+import { blankQuestion } from '@/features/questions/defaults';
+import { QuestionEditor } from '@/features/questions/QuestionEditor';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
