@@ -7,25 +7,13 @@ import { formatDate } from '@/lib/format';
 import { createClient } from '@/lib/supabase/client';
 import type { RichNode } from '@/features/quizzes/types';
 import { AutoText } from './AutoText';
+import type { EditorInitial } from './defaults';
 import { imageUrl, uploadQuestionImage, removeImages } from './images';
 import { RichTextEditor } from './RichTextEditor';
 import { TagPicker, type Tag } from './TagPicker';
 
-export type EditorInitial = {
-  id: string | null;
-  type: 'mcq' | 'one_word';
-  body: RichNode | null; bodyText: string; imagePath: string | null;
-  options: string[]; correctOption: number | null; accepted: string[];
-  difficulty: 'easy' | 'medium' | 'hard'; categoryId: string | null; tagIds: string[];
-  explanation: RichNode | null; timeSensitive: boolean; note: string;
-  status: 'draft' | 'saved';
-};
+export type { EditorInitial };
 export type Usage = { quiz_id: string; title: string; status: 'draft' | 'released' | 'archived'; created_at: string; released_at: string | null; attempts: number }[];
-
-export const blankQuestion = (): EditorInitial => ({
-  id: null, type: 'mcq', body: null, bodyText: '', imagePath: null, options: ['', '', '', ''], correctOption: null,
-  accepted: [''], difficulty: 'medium', categoryId: null, tagIds: [], explanation: null, timeSensitive: false, note: '', status: 'saved',
-});
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const blank = (t: string) => !t.replace(/\s/g, '');
