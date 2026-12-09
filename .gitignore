@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+*.pem
+
+supabase/make_me_admin.local.sql
+
+.DS_Store
+npm-debug.log*
+.vercel
