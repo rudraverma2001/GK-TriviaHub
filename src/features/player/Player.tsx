@@ -46,11 +46,6 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
       </header>
 
       <div className="mx-auto flex w-full max-w-[1280px] flex-1 gap-6 px-4 py-5 sm:px-6">
-        <aside className="hidden w-[280px] flex-none flex-col gap-4 self-start rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-[84px] lg:flex" aria-label="Question list">
-          <div className="flex items-baseline justify-between"><h2 className="font-display text-base font-semibold">Questions</h2><span className="text-sm font-semibold text-night-2">{p.counts.left} left</span></div>
-          <QuestionGrid qs={qs} index={index} stateOf={p.stateOf} onPick={go} />
-          <Legend />
-        </aside>
 
         <main className="flex min-w-0 flex-1 flex-col gap-4 pb-28 lg:pb-8">
           <button type="button" onClick={() => setSheet(true)} className="flex flex-col gap-2 rounded-xl border border-line bg-white px-4 py-3 text-left lg:hidden" aria-label="Open question list">
@@ -68,6 +63,12 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
           <div className="hidden lg:block">{actions}</div>
           {p.guest && <p className="text-[13px] text-muted">You are a guest. Your result won&apos;t be saved.</p>}
         </main>
+
+        <aside className="hidden w-[280px] flex-none flex-col gap-4 self-start rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-[84px] lg:flex" aria-label="Question list">
+          <div className="flex items-baseline justify-between"><h2 className="font-display text-base font-semibold">Questions</h2><span className="text-sm font-semibold text-night-2">{p.counts.left} left</span></div>
+          <QuestionGrid qs={qs} index={index} stateOf={p.stateOf} onPick={go} />
+          <Legend />
+        </aside>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 py-3 lg:hidden">{actions}</div>

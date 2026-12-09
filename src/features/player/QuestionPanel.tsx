@@ -54,7 +54,7 @@ export function QuestionPanel({
       ) : (
         <div className="flex flex-col gap-2">
           <label htmlFor="oneword" className="text-sm font-semibold">Your answer</label>
-          <div className={`flex items-center rounded-xl border-2 ${state === 'locked' ? 'border-locked bg-locked text-white' : shown.trim() ? 'border-picked bg-picked-soft' : 'border-line-strong bg-white'}`}>
+          <div className={`flex items-center rounded-xl border-2 ${state === 'locked' ? 'border-locked bg-locked text-white' : 'border-line-strong bg-white'}`}>
             <input id="oneword" type="text" value={shown} maxLength={100} autoComplete="off" autoCapitalize="off" spellCheck={false}
                    disabled={disabled || state === 'locked'} onChange={(e) => onPick(e.target.value)} placeholder="Type your answer"
                    className="h-[52px] min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-[#6b6985] disabled:opacity-100" />
