@@ -39,3 +39,4 @@ Sign up once on the site, then run `supabase/make_me_admin.sql` in the SQL Edito
 ## Optional sample data
 
 `supabase/sample_quiz.sql` adds one small released quiz so you can try the learner side before the admin screens exist. The removal lines are at the bottom of the file.
+
