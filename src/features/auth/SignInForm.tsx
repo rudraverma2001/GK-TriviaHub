@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { clearGuestCookie, setGuestCookie } from '@/lib/guest';
 import { useState } from 'react';
-import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { PasswordField } from '@/components/ui/PasswordField';
@@ -23,16 +22,6 @@ export function SignInForm({ initialError, initialInfo }: { initialError?: strin
   const [info, setInfo] = useState(initialInfo ?? '');
 
   const origin = () => window.location.origin;
-
-  async function withGoogle() {
-    setError('');
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${origin()}/auth/callback` },
-    });
-    if (error) setError(error.message);
-  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -111,17 +100,6 @@ export function SignInForm({ initialError, initialInfo }: { initialError?: strin
       <div role="tablist" className="flex gap-1 rounded-xl bg-[#ecebf3] p-1">
         {tab('signin', 'Sign in')}
         {tab('signup', 'Create account')}
-      </div>
-
-      <Button type="button" variant="secondary" onClick={withGoogle}>
-        <GoogleIcon />
-        Continue with Google
-      </Button>
-
-      <div className="flex items-center gap-3 text-[13px] text-muted">
-        <div className="h-px flex-1 bg-line" />
-        <span>or use email</span>
-        <div className="h-px flex-1 bg-line" />
       </div>
 
       <form onSubmit={submit} className="flex flex-col gap-5">
