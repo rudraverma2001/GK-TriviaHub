@@ -35,7 +35,7 @@ export function QuestionGrid({
         return (
           <button key={x.id} type="button" onClick={() => onPick(i)} aria-current={i === index ? 'step' : undefined}
                   aria-label={`Question ${i + 1}, ${s === 'none' ? 'not answered' : s}`}
-                  className={`relative flex h-11 items-center justify-center rounded-lg border-2 text-sm font-bold ${TILE[s]} ${i === index ? 'ring-2 ring-brand ring-offset-2' : ''}`}>
+                  className={`relative flex h-11 items-center justify-center rounded-lg border-2 text-sm font-bold transition-all duration-200 ${TILE[s]} ${i === index ? 'ring-2 ring-brand ring-offset-2' : ''}`}>
             {i + 1}
             {s === 'locked' && <span className="absolute right-0.5 top-0.5 opacity-80"><LockIcon size={9} /></span>}
           </button>

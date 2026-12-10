@@ -16,7 +16,7 @@ export function QuestionPanel({
   const image = questionImageUrl(q.image_path);
   const shown = lockedAnswer ?? pick;
   return (
-    <section aria-labelledby="qtitle" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 sm:p-7">
+    <section aria-labelledby="qtitle" className="calm-panel calm-fade flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
         <span id="qtitle">Question {number} of {total}</span>
         <span className="font-semibold text-night-2">
@@ -39,12 +39,12 @@ export function QuestionPanel({
               ? 'border-locked bg-locked text-white'
               : chosen
                 ? 'border-picked bg-picked-soft text-ink'
-                : 'border-line bg-white text-ink hover:border-line-strong';
+                : 'calm-option border-line bg-white text-ink hover:border-line-strong';
             const badge = isLocked ? 'bg-black/25 text-white' : chosen ? 'bg-picked text-white' : 'bg-[#ecebf3] text-[#3b3a55]';
             return (
               <button key={i} type="button" role="radio" aria-checked={chosen}
                       disabled={disabled || state === 'locked'} onClick={() => onPick(String(i))}
-                      className={`flex min-h-[52px] items-stretch overflow-hidden rounded-xl border-2 text-left text-[15px] disabled:cursor-default ${cls} ${state === 'locked' && !chosen ? 'opacity-60' : ''}`}>
+                      className={`flex min-h-[52px] items-stretch overflow-hidden rounded-xl border-2 transition-all duration-200 text-left text-[15px] disabled:cursor-default ${cls} ${state === 'locked' && !chosen ? 'opacity-60' : ''}`}>
                 <span className={`flex w-10 flex-none items-center justify-center self-stretch font-bold ${badge}`}>{LETTERS[i]}</span>
                 <span className="min-w-0 flex-1 break-words px-3.5 py-3">{text}</span>
                 {isLocked && <span className="flex items-center pr-3.5"><LockIcon size={16} /></span>}

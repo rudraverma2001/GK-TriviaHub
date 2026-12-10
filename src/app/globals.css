@@ -57,3 +57,26 @@ label[for] {
 button:disabled {
   cursor: not-allowed;
 }
+
+/* ---- "Calm" look (approved design sample A): soft shadows, gentle fade-ins, small lift on hover ---- */
+:root {
+  --calm-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --calm-shadow: 0 1px 2px rgba(30, 27, 75, 0.04), 0 4px 14px rgba(30, 27, 75, 0.05);
+  --calm-shadow-hover: 0 2px 4px rgba(30, 27, 75, 0.05), 0 12px 28px rgba(30, 27, 75, 0.1);
+}
+@keyframes calm-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.calm-fade, .calm-page { animation: calm-fade-up 0.35s var(--calm-ease) both; }
+.calm-panel { box-shadow: var(--calm-shadow); }
+.calm-card { box-shadow: var(--calm-shadow); transition: transform 0.22s var(--calm-ease), box-shadow 0.22s var(--calm-ease); animation: calm-fade-up 0.45s var(--calm-ease) both; }
+.calm-card:hover { transform: translateY(-3px); box-shadow: var(--calm-shadow-hover); }
+.calm-grid > .calm-card:nth-child(2) { animation-delay: 0.05s; }
+.calm-grid > .calm-card:nth-child(3) { animation-delay: 0.1s; }
+.calm-grid > .calm-card:nth-child(n + 4) { animation-delay: 0.15s; }
+.calm-option:hover:not(:disabled) { box-shadow: 0 3px 10px rgba(29, 78, 216, 0.12); }
+button.bg-brand, a.bg-brand { transition: background-color 0.2s var(--calm-ease), box-shadow 0.2s var(--calm-ease), transform 0.2s var(--calm-ease); }
+button.bg-brand:hover:not(:disabled), a.bg-brand:hover { box-shadow: 0 6px 16px rgba(67, 56, 202, 0.28); transform: translateY(-1px); }
+button:active:not(:disabled) { transform: scale(0.99); }
+@media (prefers-reduced-motion: reduce) {
+  .calm-fade, .calm-page, .calm-card { animation: none; }
+  .calm-card:hover, button.bg-brand:hover:not(:disabled), a.bg-brand:hover { transform: none; }
+}

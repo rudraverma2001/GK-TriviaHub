@@ -58,7 +58,7 @@ function QuestionReview({ q, userId, quizId, quizTitle }: { q: ReviewQuestion; u
   const yours = q.your_answer;
 
   return (
-    <article className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
+    <article className="calm-panel flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-display font-bold">Question {q.position}</span>
         {status}
@@ -143,7 +143,7 @@ export function ReviewView({ review, userId, quizId }: { review: Review; userId:
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-6 rounded-2xl bg-night p-6 text-white">
+      <div className="flex flex-wrap items-center gap-6 rounded-2xl bg-gradient-to-br from-night to-night-2 p-6 text-white">
         <div>
           <div className="text-sm text-[#c7c4f0]">Your score</div>
           <div className="font-display text-5xl font-bold">{formatMarks(review.score)} <span className="text-2xl text-[#c7c4f0]">/ {formatMarks(review.max_score)}</span></div>

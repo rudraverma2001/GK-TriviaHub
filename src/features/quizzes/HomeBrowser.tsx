@@ -60,7 +60,7 @@ export function HomeBrowser({
       <div role="tablist" aria-label="Collections" className="flex flex-wrap gap-2.5">
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                  className={`flex min-h-12 items-center gap-3 rounded-[14px] border-[1.5px] px-4 py-2 text-left ${tab === t.id ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink hover:border-line-strong'}`}>
+                  className={`flex min-h-12 items-center gap-3 rounded-[14px] border-[1.5px] transition-all duration-200 px-4 py-2 text-left ${tab === t.id ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink hover:border-line-strong'}`}>
             <span className="text-[15px] font-bold">{t.name}</span>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${tab === t.id ? 'bg-white/20 text-white' : 'bg-[#ecebf3] text-[#3b3a55]'}`}>{t.count}</span>
           </button>
@@ -72,7 +72,7 @@ export function HomeBrowser({
           <span className="mr-1 text-[13px] font-semibold text-muted">Subject</span>
           {[{ id: 'all', name: 'All subjects' }, ...subjects].map((s) => (
             <button key={s.id} type="button" onClick={() => setSubject(s.id)}
-                    className={`h-8 rounded-full border px-3.5 text-[13px] font-semibold ${subject === s.id ? 'border-night bg-night text-white' : 'border-line-strong bg-white'}`}>
+                    className={`h-8 rounded-full border px-3.5 text-[13px] font-semibold transition-all duration-200 ${subject === s.id ? 'border-night bg-night text-white' : 'border-line-strong bg-white'}`}>
               {s.name}
             </button>
           ))}
@@ -84,11 +84,11 @@ export function HomeBrowser({
           {quizzes.length === 0 ? 'No quizzes have been released yet. Check back soon.' : 'No quizzes match. Try another collection or search.'}
         </p>
       ) : (
-        <div className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
+        <div className="calm-grid grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
           {shown.map((q) => {
             const r = last.get(q.id);
             return (
-              <article key={q.id} className="flex flex-col gap-4 rounded-[18px] border border-line bg-white p-[22px]">
+              <article key={q.id} className="calm-card flex flex-col gap-4 rounded-[18px] border border-line bg-white p-[22px]">
                 <div className="flex flex-wrap gap-1.5">
                   {q.category_name && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-night-2">{q.category_name}</span>}
                 </div>

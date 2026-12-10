@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatClock } from '@/lib/format';
 import type { AttemptInfo, Paper } from '@/features/quizzes/types';
 import { SubmitDialog, TimeUpDialog } from './Dialogs';
@@ -24,6 +24,17 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
   const over = p.phase !== 'playing' || p.remaining === 0;
   const low = p.remaining !== null && p.remaining < 60_000;
 
+  // After locking, move on to the next question (not from the last one). A short pause lets the "locked" state be seen first.
+  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (advance.current) clearTimeout(advance.current); }, []);
+  const lockAndAdvance = () => {
+    p.lock();
+    const from = index;
+    if (from >= qs.length - 1) return;
+    if (advance.current) clearTimeout(advance.current);
+    advance.current = setTimeout(() => p.setIndex((cur) => (cur === from ? from + 1 : cur)), 450);
+  };
+
   const go = (i: number) => { p.setIndex(Math.min(Math.max(i, 0), qs.length - 1)); setSheet(false); setConfirm(false); };
 
   const lockLabel = state === 'locked' ? 'Locked' : 'Lock answer';
@@ -34,10 +45,20 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
   const prevBtn = <NavButton onClick={() => go(index - 1)} disabled={index === 0}>← Previous</NavButton>;
   const nextBtn = <NavButton onClick={() => go(index + 1)} disabled={index === qs.length - 1}>Next →</NavButton>;
   const lockBtn = (extra: string) => (
-    <button type="button" onClick={p.lock} disabled={over || state !== 'selected'}
+    <button type="button" onClick={lockAndAdvance} disabled={over || state !== 'selected'}
             className={`flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-locked px-4 sm:px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 ${extra}`}>
       <LockIcon size={16} />{lockLabel}
     </button>
+  );
+
+  const timer = (
+    <div role="timer" aria-label="Time left" className={`rounded-full px-3.5 py-1.5 font-display text-base font-bold tabular-nums text-white transition-colors ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
+      {p.remaining === null ? '--:--' : formatClock(p.remaining)}
+    </div>
+  );
+  const submitBtn = (
+    <button type="button" onClick={() => setConfirm(true)} disabled={over}
+            className="h-10 rounded-[10px] bg-gold px-5 text-sm font-bold text-ink disabled:opacity-60">Submit</button>
   );
 
   // Laptop (as designed): the note and Lock button sit at the bottom of the question card, Previous and Next sit under it.
@@ -51,15 +72,11 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
   const phoneBar = <div className="flex items-center gap-2.5">{prevBtn}{lockBtn('flex-1')}{nextBtn}</div>;
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
+    <div className="calm-page flex min-h-screen flex-col bg-cream">
       <header className="sticky top-0 z-30 bg-night text-white">
         <div className="mx-auto flex max-w-[1280px] items-center gap-3 px-4 py-3 sm:px-6">
           <h1 className="min-w-0 flex-1 truncate font-display text-base font-semibold sm:text-lg" title={paper.quiz.title}>{paper.quiz.title}</h1>
-          <div role="timer" aria-label="Time left" className={`rounded-full px-3.5 py-1.5 font-display text-base font-bold tabular-nums ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
-            {p.remaining === null ? '--:--' : formatClock(p.remaining)}
-          </div>
-          <button type="button" onClick={() => setConfirm(true)} disabled={over}
-                  className="h-10 rounded-[10px] bg-gold px-5 text-sm font-bold text-ink disabled:opacity-60">Submit</button>
+          <div className="flex items-center gap-3 lg:hidden">{timer}{submitBtn}</div>
         </div>
       </header>
 
@@ -82,10 +99,13 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
           {p.guest && <p className="text-[13px] text-muted">You are a guest. Your result won&apos;t be saved.</p>}
         </main>
 
-        <aside className="hidden w-[280px] flex-none flex-col gap-4 self-start rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-[84px] lg:flex" aria-label="Question list">
-          <div className="flex items-baseline justify-between"><h2 className="font-display text-base font-semibold">Questions</h2><span className="text-sm font-semibold text-night-2">{p.counts.left} left</span></div>
-          <QuestionGrid qs={qs} index={index} stateOf={p.stateOf} onPick={go} />
-          <Legend />
+        <aside className="hidden w-[280px] flex-none flex-col gap-3 self-start lg:sticky lg:top-[84px] lg:flex" aria-label="Timer and question list">
+          <div className="flex items-center justify-between gap-3">{timer}{submitBtn}</div>
+          <div className="calm-panel flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
+            <div className="flex items-baseline justify-between"><h2 className="font-display text-base font-semibold">Questions</h2><span className="text-sm font-semibold text-night-2">{p.counts.left} left</span></div>
+            <QuestionGrid qs={qs} index={index} stateOf={p.stateOf} onPick={go} />
+            <Legend />
+          </div>
         </aside>
       </div>
 
