@@ -80,3 +80,9 @@ button:active:not(:disabled) { transform: scale(0.99); }
   .calm-fade, .calm-page, .calm-card { animation: none; }
   .calm-card:hover, button.bg-brand:hover:not(:disabled), a.bg-brand:hover { transform: none; }
 }
+
+/* Timer icon hand: one sweep every 6 seconds, every 3 seconds in the last minute */
+@keyframes timer-sweep { to { transform: rotate(360deg); } }
+.timer-hand { transform-box: view-box; transform-origin: 12px 13px; animation: timer-sweep 6s linear infinite; }
+.timer-hand-fast { animation-duration: 3s; }
+@media (prefers-reduced-motion: reduce) { .timer-hand { animation: none; } }

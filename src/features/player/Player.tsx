@@ -10,6 +10,18 @@ import { LeaveDialog, SubmitDialog, TimeUpDialog } from './Dialogs';
 import { Legend, LockIcon, QuestionGrid, SegmentBar } from './QuestionNav';
 import { QuestionPanel } from './QuestionPanel';
 import { usePlayer } from './usePlayer';
+import { LogoMark } from '@/components/brand/Logo';
+
+/** Round dial with a thin hand that sweeps round (faster in the last minute). Stops for people who prefer reduced motion. */
+function TimerIcon({ fast }: { fast: boolean }) {
+  return (
+    <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="overflow-visible">
+      <circle cx="12" cy="13" r="8" />
+      <path d="M10 2h4M12 2v3" />
+      <path d="M12 13V8.5" className={`timer-hand ${fast ? 'timer-hand-fast' : ''}`} />
+    </svg>
+  );
+}
 
 function NavButton({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -64,7 +76,8 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
   };
 
   const timer = (
-    <div role="timer" aria-label="Time left" className={`rounded-full px-3.5 py-1.5 font-display text-base font-bold tabular-nums text-white transition-colors ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
+    <div role="timer" aria-label="Time left" className={`flex items-center gap-2 rounded-full py-1.5 pl-3 pr-3.5 font-display text-base font-bold tabular-nums text-white transition-colors ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
+      <TimerIcon fast={low} />
       {p.remaining === null ? '--:--' : formatClock(p.remaining)}
     </div>
   );
@@ -90,7 +103,7 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
           <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-x-3.5">
               <Link href="/" onClick={leaveGuard('/')} className="flex flex-none items-center gap-2.5" title="Go to the home page">
-                <span aria-hidden className="flex size-[34px] items-center justify-center rounded-[10px] bg-gold font-display text-lg font-bold text-ink">G</span>
+                <LogoMark />
                 <span className="hidden font-display text-lg font-semibold sm:inline">{SITE_NAME}</span>
               </Link>
               <h1 className="min-w-0 truncate font-display text-base font-medium text-[#c7c4f0]" title={paper.quiz.title}>{paper.quiz.title}</h1>

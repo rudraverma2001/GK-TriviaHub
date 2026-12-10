@@ -5,6 +5,7 @@ import { getAdminInbox } from '@/lib/admin/inbox';
 import { createClient, getAuthUser } from '@/lib/supabase/server';
 import { NavLinks } from './NavLinks';
 import { SignOutButton } from './UserMenu';
+import { LogoMark } from '@/components/brand/Logo';
 
 export async function AppHeader() {
   const supabase = await createClient();
@@ -29,7 +30,7 @@ export async function AppHeader() {
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Link href="/" className="flex items-center gap-2.5">
-            <span aria-hidden className="flex size-[34px] items-center justify-center rounded-[10px] bg-gold font-display text-lg font-bold text-ink">G</span>
+            <LogoMark />
             <span className="font-display text-lg font-semibold">{SITE_NAME}</span>
           </Link>
           <NavLinks newDecisions={newDecisions} />

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { SITE_NAME } from '@/lib/env';
+import { LogoMark } from '@/components/brand/Logo';
 
 const NAV = [
   { href: '/admin/quizzes', label: 'Quizzes' },
@@ -53,7 +54,7 @@ export function AdminShell({ children, openChallenges = 0, unreadFeedback = 0 }:
 
       <aside className="hidden w-60 flex-none flex-col gap-7 bg-night px-4 py-6 text-white lg:flex">
         <Link href="/" className="flex items-center gap-2.5 rounded-lg px-2 hover:opacity-90" title="Go to the home page">
-          <span aria-hidden className="flex size-[34px] items-center justify-center rounded-[10px] bg-gold font-display text-lg font-bold text-ink">G</span>
+          <LogoMark />
           <span className="font-display text-base font-semibold leading-tight">{SITE_NAME}</span>
         </Link>
         <span className="mx-2 w-fit rounded-md bg-gold px-2 py-0.5 text-[11px] font-bold text-ink">ADMIN</span>

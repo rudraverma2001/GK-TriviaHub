@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient, getAuthUser } from '@/lib/supabase/server';
 import { SITE_NAME } from '@/lib/env';
 import { SignInForm } from '@/features/auth/SignInForm';
+import { LogoMark } from '@/components/brand/Logo';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
@@ -23,7 +24,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     <main className="flex min-h-screen flex-wrap bg-cream">
       <section className="hidden min-w-0 flex-[1_1_480px] flex-col justify-between gap-12 bg-night p-14 text-white lg:flex">
         <div className="flex items-center gap-3">
-          <div aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-gold font-display text-xl font-bold text-ink">G</div>
+          <LogoMark size={40} />
           <span className="font-display text-xl font-semibold">{SITE_NAME}</span>
         </div>
         <div className="flex max-w-[520px] flex-col gap-5">
@@ -52,7 +53,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       </section>
       <section className="flex min-w-0 flex-[1_1_480px] flex-col items-center justify-center gap-8 px-6 py-12">
         <div className="flex items-center gap-3 lg:hidden">
-          <div aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-night font-display text-xl font-bold text-gold">G</div>
+          <LogoMark size={40} tone="night" />
           <span className="font-display text-xl font-semibold">{SITE_NAME}</span>
         </div>
         <SignInForm
