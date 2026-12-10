@@ -45,7 +45,7 @@ export function DeleteAccount() {
           <div className="flex flex-col gap-4">
             <h2 className="font-display text-2xl font-bold">Delete your account?</h2>
             <p className="text-sm leading-relaxed">Everything stored about you will be deleted for good. To confirm, type <strong>{CONFIRM_WORD}</strong> below.</p>
-            <input aria-label={`Type ${CONFIRM_WORD} to confirm`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off"
+            <input aria-label={`Type ${CONFIRM_WORD} to confirm`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus
                    className="h-11 rounded-[10px] border border-line-strong bg-white px-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <div className="flex flex-wrap justify-end gap-3">
