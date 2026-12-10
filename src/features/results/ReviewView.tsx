@@ -26,7 +26,7 @@ function Thumbs({ questionId, initial }: { questionId: string; initial: number |
   }
   const btn = (v: 1 | -1, label: string, icon: string) => (
     <button type="button" aria-pressed={vote === v} aria-label={label} onClick={() => set(v)}
-            className={`h-9 rounded-lg border px-3 text-sm ${vote === v ? 'border-brand bg-brand-soft font-semibold' : 'border-line-strong bg-white'}`}>{icon}</button>
+            className={`h-9 cursor-pointer rounded-lg border px-3 text-sm ${vote === v ? 'border-brand bg-brand-soft font-semibold' : 'border-line-strong bg-white'}`}>{icon}</button>
   );
   return (
     <div className="flex flex-wrap items-center gap-2">

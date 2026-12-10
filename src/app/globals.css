@@ -45,3 +45,15 @@ body {
 .prose-editor a { color: var(--color-brand); text-decoration: underline; }
 .prose-editor img { max-height: 20rem; max-width: 100%; border-radius: 0.5rem; }
 .prose-editor img.ProseMirror-selectednode { outline: 2px solid var(--color-brand); }
+
+/* Tailwind v4 leaves buttons with the arrow cursor; clickable things should show the pointing hand. */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+select:not(:disabled),
+summary,
+label[for] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}

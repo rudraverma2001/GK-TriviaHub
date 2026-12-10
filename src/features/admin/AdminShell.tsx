@@ -9,16 +9,19 @@ const NAV = [
   { href: '/admin/quizzes', label: 'Quizzes' },
   { href: '/admin/questions', label: 'Question bank' },
   { href: '/admin/challenges', label: 'Challenges' },
+  { href: '/admin/feedback', label: 'Feedback' },
+  { href: '/admin/insights', label: 'Insights' },
   { href: '/admin/categories', label: 'Categories & tags' },
 ];
 
-export function AdminShell({ children, openChallenges = 0 }: { children: React.ReactNode; openChallenges?: number }) {
+export function AdminShell({ children, openChallenges = 0, unreadFeedback = 0 }: { children: React.ReactNode; openChallenges?: number; unreadFeedback?: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
   useEffect(() => setTarget(null), [path]);
   const shown = target ?? path;
 
+  const badges: Record<string, number> = { '/admin/challenges': openChallenges, '/admin/feedback': unreadFeedback };
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-1">
       {NAV.map((n) => {
@@ -27,8 +30,8 @@ export function AdminShell({ children, openChallenges = 0 }: { children: React.R
           <Link key={n.href} href={n.href} onClick={() => { setOpen(false); setTarget(n.href); }} aria-current={on ? 'page' : undefined}
                 className={`flex items-center justify-between rounded-[10px] px-3 py-[11px] text-sm font-semibold ${on ? 'bg-brand-soft text-night' : 'text-[#c7c4f0] hover:bg-night-2'}`}>
             {n.label}
-            {n.href === '/admin/challenges' && openChallenges > 0 && (
-              <span className="rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-ink" aria-label={`${openChallenges} open`}>{openChallenges}</span>
+            {badges[n.href] > 0 && (
+              <span className="rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-ink" aria-label={`${badges[n.href]} waiting`}>{badges[n.href]}</span>
             )}
           </Link>
         );

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { AdminShell } from '@/features/admin/AdminShell';
+import { getAdminInbox } from '@/lib/admin/inbox';
 import { createClient, getAuthUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!auth.user) redirect('/sign-in');
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', auth.user.id).single();
   if (profile?.role !== 'admin') redirect('/');
-  const { count } = await supabase.from('challenges').select('id', { count: 'exact', head: true }).eq('status', 'open');
-  return <AdminShell openChallenges={count ?? 0}>{children}</AdminShell>;
+  const inbox = await getAdminInbox(supabase);
+  return <AdminShell openChallenges={inbox.openChallenges} unreadFeedback={inbox.unreadFeedback}>{children}</AdminShell>;
 }

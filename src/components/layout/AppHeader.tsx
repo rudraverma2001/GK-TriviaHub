@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SITE_NAME } from '@/lib/env';
 import { initials } from '@/lib/format';
+import { getAdminInbox } from '@/lib/admin/inbox';
 import { createClient, getAuthUser } from '@/lib/supabase/server';
 import { NavLinks } from './NavLinks';
 import { SignOutButton } from './UserMenu';
@@ -11,6 +12,7 @@ export async function AppHeader() {
   let name = '';
   let isAdmin = false;
   let newDecisions = 0;
+  let adminAlerts = 0;
   if (data.user) {
     const [{ data: profile }, notices] = await Promise.all([
       supabase.from('profiles').select('display_name, role').eq('id', data.user.id).single(),
@@ -19,6 +21,7 @@ export async function AppHeader() {
     newDecisions = notices.count ?? 0;
     name = profile?.display_name || data.user.email || 'You';
     isAdmin = profile?.role === 'admin';
+    if (isAdmin) adminAlerts = (await getAdminInbox(supabase)).total;
   }
 
   return (
@@ -34,7 +37,13 @@ export async function AppHeader() {
         <div className="flex items-center gap-2">
           {data.user ? (
             <>
-              {isAdmin && <Link href="/admin" className="rounded-lg bg-gold px-3 py-1.5 text-sm font-bold text-ink hover:opacity-90">Admin</Link>}
+              {isAdmin && (
+                <Link href="/admin" className="flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-sm font-bold text-ink hover:opacity-90"
+                      aria-label={adminAlerts > 0 ? `Admin, ${adminAlerts} waiting for you` : 'Admin'}>
+                  Admin
+                  {adminAlerts > 0 && <span className="min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-bold leading-5 text-white">{adminAlerts}</span>}
+                </Link>
+              )}
               <Link href="/account" className="flex items-center gap-2 rounded-lg p-1 hover:bg-night-2" title="Your account">
                 <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-gold text-[13px] font-bold text-ink">{initials(name)}</span>
                 <span className="hidden text-sm font-medium sm:inline">{name}</span>
