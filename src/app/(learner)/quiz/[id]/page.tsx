@@ -89,7 +89,7 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
       )}
 
       <Link
-        href={`/quiz/${id}/play`}
+        href={`/quiz/${id}/play${mode === 'resume' && state.in_progress ? `?resume=${state.in_progress.attempt_id}` : ''}`}
         prefetch={false}
         className="inline-flex h-[52px] items-center justify-center rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-dark"
       >

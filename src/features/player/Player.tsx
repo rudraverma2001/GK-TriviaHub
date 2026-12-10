@@ -37,7 +37,7 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
     const from = index;
     if (from >= qs.length - 1) return;
     if (advance.current) clearTimeout(advance.current);
-    advance.current = setTimeout(() => p.setIndex((cur) => (cur === from ? from + 1 : cur)), 1200);
+    advance.current = setTimeout(() => p.setIndex((cur) => (cur === from ? from + 1 : cur)), 520);
   };
 
   const go = (i: number) => { p.setIndex(Math.min(Math.max(i, 0), qs.length - 1)); setSheet(false); setConfirm(false); };

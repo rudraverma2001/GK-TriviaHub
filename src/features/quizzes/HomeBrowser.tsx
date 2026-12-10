@@ -1,16 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { formatMarks } from '@/lib/format';
+import { useEffect, useMemo, useState } from 'react';
+import { formatClock, formatMarks } from '@/lib/format';
 import type { QuizCard } from './types';
 
 type Collection = { id: string; name: string };
-type Result = { id: string; quiz_id: string; score: number; max_score: number };
+export type Result = { id: string; quiz_id: string; score: number; max_score: number };
+export type Running = { attempt_id: string; quiz_id: string; deadline_at: string };
+
+/** "In progress · 12:40 left". Counts down using the server's clock, so a wrong clock on the device does not matter. */
+function TimeLeft({ deadline, serverNow }: { deadline: string; serverNow: string }) {
+  const [offset] = useState(() => new Date(serverNow).getTime() - Date.now());
+  const left = () => new Date(deadline).getTime() - (Date.now() + offset);
+  const [ms, setMs] = useState(left);
+  useEffect(() => {
+    const t = setInterval(() => setMs(left()), 1000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deadline]);
+  return ms > 0
+    ? <span>In progress · <strong className="tabular-nums">{formatClock(ms)}</strong> left</span>
+    : <span>Time is up. Open it to see your result.</span>;
+}
 
 export function HomeBrowser({
-  quizzes, collections, results,
-}: { quizzes: QuizCard[]; collections: Collection[]; results: Result[] }) {
+  quizzes, collections, results, running = [], serverNow = '',
+}: { quizzes: QuizCard[]; collections: Collection[]; results: Result[]; running?: Running[]; serverNow?: string }) {
   const [tab, setTab] = useState('all');
   const [subject, setSubject] = useState('all');
   const [search, setSearch] = useState('');
@@ -22,6 +38,7 @@ export function HomeBrowser({
     return [...map].map(([id, name]) => ({ id, name }));
   }, [quizzes]);
   const last = useMemo(() => new Map(results.map((r) => [r.quiz_id, r])), [results]);
+  const live = useMemo(() => new Map(running.map((a) => [a.quiz_id, a])), [running]);
 
   const tabs = [
     { id: 'all', name: 'All', count: quizzes.length },
@@ -87,6 +104,7 @@ export function HomeBrowser({
         <div className="calm-grid grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
           {shown.map((q) => {
             const r = last.get(q.id);
+            const a = live.get(q.id);
             return (
               <article key={q.id} className="calm-card flex flex-col gap-4 rounded-[18px] border border-line bg-white p-[22px]">
                 <div className="flex flex-wrap gap-1.5">
@@ -101,15 +119,24 @@ export function HomeBrowser({
                   <span>{q.duration_minutes} min</span>
                   <span>{formatMarks(q.total_marks)} marks</span>
                 </div>
+                {a && (
+                  <div className="rounded-lg bg-[#ede9fe] px-3 py-2 text-[13px] text-[#4c1d95]"><TimeLeft deadline={a.deadline_at} serverNow={serverNow} /></div>
+                )}
                 {r && (
                   <div className="rounded-lg bg-[#ecebf3] px-3 py-2 text-[13px]">
                     Your last score <strong>{formatMarks(r.score)} / {formatMarks(r.max_score)}</strong>
                   </div>
                 )}
                 <div className="mt-auto flex flex-col gap-2">
-                  <Link href={`/quiz/${q.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
-                    {r ? 'Reattempt' : 'Start'}
-                  </Link>
+                  {a ? (
+                    <Link href={`/quiz/${q.id}/play?resume=${a.attempt_id}`} prefetch={false} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
+                      Resume
+                    </Link>
+                  ) : (
+                    <Link href={`/quiz/${q.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
+                      {r ? 'Reattempt' : 'Start'}
+                    </Link>
+                  )}
                   {r && (
                     <Link href={`/results/${r.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-white font-semibold hover:bg-cream">
                       Review answers
