@@ -12,13 +12,13 @@ import { QuestionPanel } from './QuestionPanel';
 import { usePlayer } from './usePlayer';
 import { LogoMark } from '@/components/brand/Logo';
 
-/** Round dial with a thin hand that sweeps round (faster in the last minute). Stops for people who prefer reduced motion. */
-function TimerIcon({ fast }: { fast: boolean }) {
+/** Round dial with a thin hand that turns like a clock's second hand. Stops for people who prefer reduced motion. */
+function TimerIcon() {
   return (
     <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="overflow-visible">
       <circle cx="12" cy="13" r="8" />
       <path d="M10 2h4M12 2v3" />
-      <path d="M12 13V8.5" className={`timer-hand ${fast ? 'timer-hand-fast' : ''}`} />
+      <path d="M12 13V8.5" className="timer-hand" />
     </svg>
   );
 }
@@ -77,7 +77,7 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
 
   const timer = (
     <div role="timer" aria-label="Time left" className={`flex items-center gap-2 rounded-full py-1.5 pl-3 pr-3.5 font-display text-base font-bold tabular-nums text-white transition-colors ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
-      <TimerIcon fast={low} />
+      <TimerIcon />
       {p.remaining === null ? '--:--' : formatClock(p.remaining)}
     </div>
   );
