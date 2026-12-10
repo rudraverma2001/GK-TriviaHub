@@ -1,9 +1,12 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { formatClock } from '@/lib/format';
+import { SITE_NAME } from '@/lib/env';
+import { formatClock, initials } from '@/lib/format';
 import type { AttemptInfo, Paper } from '@/features/quizzes/types';
-import { SubmitDialog, TimeUpDialog } from './Dialogs';
+import { LeaveDialog, SubmitDialog, TimeUpDialog } from './Dialogs';
 import { Legend, LockIcon, QuestionGrid, SegmentBar } from './QuestionNav';
 import { QuestionPanel } from './QuestionPanel';
 import { usePlayer } from './usePlayer';
@@ -15,8 +18,10 @@ function NavButton({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonE
   );
 }
 
-export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo | null }) {
+export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: AttemptInfo | null; viewerName: string | null }) {
   const p = usePlayer(paper, attempt);
+  const router = useRouter();
+  const [leaveTo, setLeaveTo] = useState<string | null>(null); // asks first, so nobody leaves a running quiz by accident
   const [confirm, setConfirm] = useState(false);
   const [sheet, setSheet] = useState(false);
   const { q, index, qs } = p;
@@ -32,7 +37,7 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
     const from = index;
     if (from >= qs.length - 1) return;
     if (advance.current) clearTimeout(advance.current);
-    advance.current = setTimeout(() => p.setIndex((cur) => (cur === from ? from + 1 : cur)), 450);
+    advance.current = setTimeout(() => p.setIndex((cur) => (cur === from ? from + 1 : cur)), 1200);
   };
 
   const go = (i: number) => { p.setIndex(Math.min(Math.max(i, 0), qs.length - 1)); setSheet(false); setConfirm(false); };
@@ -50,6 +55,13 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
       <LockIcon size={16} />{lockLabel}
     </button>
   );
+
+  // Links to other pages ask first while the quiz is running.
+  const leaveGuard = (href: string) => (e: React.MouseEvent) => {
+    if (p.phase !== 'playing') return;
+    e.preventDefault();
+    setLeaveTo(href);
+  };
 
   const timer = (
     <div role="timer" aria-label="Time left" className={`rounded-full px-3.5 py-1.5 font-display text-base font-bold tabular-nums text-white transition-colors ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
@@ -73,14 +85,30 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
 
   return (
     <div className="calm-page flex min-h-screen flex-col bg-cream">
-      <header className="sticky top-0 z-30 bg-night text-white">
-        <div className="mx-auto flex max-w-[1280px] items-center gap-3 px-4 py-3 sm:px-6">
-          <h1 className="min-w-0 flex-1 truncate font-display text-base font-semibold sm:text-lg" title={paper.quiz.title}>{paper.quiz.title}</h1>
-          <div className="flex items-center gap-3 lg:hidden">{timer}{submitBtn}</div>
+      <div className="sticky top-0 z-30">
+        <header className="bg-night text-white">
+          <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-x-3.5">
+              <Link href="/" onClick={leaveGuard('/')} className="flex flex-none items-center gap-2.5" title="Go to the home page">
+                <span aria-hidden className="flex size-[34px] items-center justify-center rounded-[10px] bg-gold font-display text-lg font-bold text-ink">G</span>
+                <span className="hidden font-display text-lg font-semibold sm:inline">{SITE_NAME}</span>
+              </Link>
+              <h1 className="min-w-0 truncate font-display text-base font-medium text-[#c7c4f0]" title={paper.quiz.title}>{paper.quiz.title}</h1>
+            </div>
+            {viewerName ? (
+              <Link href="/account" onClick={leaveGuard('/account')} className="flex flex-none items-center gap-2.5 text-sm font-medium" title="Your account">
+                <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-gold text-[13px] font-bold text-ink">{initials(viewerName)}</span>
+                <span className="hidden sm:inline">{viewerName}</span>
+              </Link>
+            ) : <span className="flex-none text-sm font-medium text-[#c7c4f0]">Guest</span>}
+          </div>
+        </header>
+        <div className="bg-cream">
+          <div className="mx-auto flex max-w-[1280px] items-center justify-end gap-3 px-4 py-3 sm:px-6">{timer}{submitBtn}</div>
         </div>
-      </header>
+      </div>
 
-      <div className="mx-auto flex w-full max-w-[1280px] flex-1 gap-6 px-4 py-5 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-1 gap-6 px-4 pb-5 pt-2 sm:px-6">
 
         <main className="flex min-w-0 flex-1 flex-col gap-4 pb-28 lg:pb-8">
           <button type="button" onClick={() => setSheet(true)} className="flex flex-col gap-2 rounded-xl border border-line bg-white px-4 py-3 text-left lg:hidden" aria-label="Open question list">
@@ -99,8 +127,7 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
           {p.guest && <p className="text-[13px] text-muted">You are a guest. Your result won&apos;t be saved.</p>}
         </main>
 
-        <aside className="hidden w-[280px] flex-none flex-col gap-3 self-start lg:sticky lg:top-[84px] lg:flex" aria-label="Timer and question list">
-          <div className="flex items-center justify-between gap-3">{timer}{submitBtn}</div>
+        <aside className="hidden w-[280px] flex-none flex-col gap-3 self-start lg:sticky lg:top-[132px] lg:flex" aria-label="Question list">
           <div className="calm-panel flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
             <div className="flex items-baseline justify-between"><h2 className="font-display text-base font-semibold">Questions</h2><span className="text-sm font-semibold text-night-2">{p.counts.left} left</span></div>
             <QuestionGrid qs={qs} index={index} stateOf={p.stateOf} onPick={go} />
@@ -126,6 +153,9 @@ export function Player({ paper, attempt }: { paper: Paper; attempt: AttemptInfo 
       {confirm && p.phase === 'playing' && (
         <SubmitDialog counts={p.counts} busy={false} onCancel={() => setConfirm(false)} onGo={go}
                       onSubmit={() => { setConfirm(false); void p.finish(false); }} />
+      )}
+      {leaveTo && p.phase === 'playing' && (
+        <LeaveDialog guest={p.guest} onStay={() => setLeaveTo(null)} onLeave={() => router.push(leaveTo)} />
       )}
       {p.phase === 'submitting' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 text-white" role="status">Submitting…</div>

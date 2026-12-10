@@ -62,3 +62,19 @@ export function TimeUpDialog({ message }: { message: string }) {
     </Modal>
   );
 }
+
+export function LeaveDialog({ guest, onStay, onLeave }: { guest: boolean; onStay: () => void; onLeave: () => void }) {
+  return (
+    <Modal title="Leave the quiz?" onClose={onStay}>
+      <p className="text-[15px] leading-relaxed">
+        {guest
+          ? 'Your locked answers are kept on this device, and the timer keeps running. If you close this browser tab they are lost.'
+          : 'Your locked answers are saved and the timer keeps running. You can come back from the quiz card and press Resume.'}
+      </p>
+      <div className="flex flex-wrap justify-end gap-2.5">
+        <button type="button" onClick={onLeave} className="h-11 rounded-[10px] px-4 text-sm font-semibold text-[#3b3a55]">Leave</button>
+        <button type="button" onClick={onStay} className="h-11 rounded-[10px] bg-brand px-6 text-sm font-bold text-white">Stay in the quiz</button>
+      </div>
+    </Modal>
+  );
+}
