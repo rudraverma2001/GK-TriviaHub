@@ -72,7 +72,8 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
       {mode === 'reattempt' && state.submitted && (
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
           You scored <strong>{formatMarks(state.submitted.score)} / {formatMarks(state.submitted.max_score)}</strong> on {formatDate(state.submitted.submitted_at)}.
-          Your old result stays until you submit this new attempt, then it is replaced.
+          Your old result stays until you submit this new attempt, then it is replaced.{' '}
+          <Link href={`/results/${state.submitted.attempt_id}`} className="font-semibold text-brand underline">Review your answers</Link>
         </p>
       )}
       {mode === 'resume' && (

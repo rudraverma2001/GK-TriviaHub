@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { createClient, getAuthUser } from '@/lib/supabase/server';
 import { SITE_NAME } from '@/lib/env';
 import { SignInForm } from '@/features/auth/SignInForm';
 
@@ -11,7 +13,11 @@ const sample = [
   { l: 'D', t: 'London' },
 ];
 
+export const dynamic = 'force-dynamic';
+
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
+  const { data: auth } = await getAuthUser(await createClient());
+  if (auth.user) redirect('/');
   const { error, notice } = await searchParams;
   return (
     <main className="flex min-h-screen flex-wrap bg-cream">

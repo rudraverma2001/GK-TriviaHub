@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { RichContent, questionImageUrl } from '@/components/rich/RichContent';
 import { formatDate, formatMarks } from '@/lib/format';
 import type { Review, ReviewQuestion } from '@/features/quizzes/types';
+import { ChallengeDialog } from '@/features/challenges/ChallengeDialog';
 import { createClient } from '@/lib/supabase/client';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -36,7 +37,20 @@ function Thumbs({ questionId, initial }: { questionId: string; initial: number |
   );
 }
 
-function QuestionReview({ q, canVote }: { q: ReviewQuestion; canVote: boolean }) {
+function ChallengeButton({ q, quizId, quizTitle, userId }: { q: ReviewQuestion; quizId: string; quizTitle: string; userId: string }) {
+  const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState(q.my_challenge_open ?? false);
+  return (
+    <>
+      {sent
+        ? <span className="inline-flex h-9 items-center rounded-lg bg-[#fef3c7] px-3 text-sm font-semibold text-[#92400e]">Challenge sent · waiting for a decision</span>
+        : <button type="button" onClick={() => setOpen(true)} className="h-9 rounded-lg border border-line-strong bg-white px-3 text-sm font-semibold hover:bg-cream">Challenge this answer</button>}
+      {open && <ChallengeDialog question={q} quizId={quizId} quizTitle={quizTitle} userId={userId} onClose={() => setOpen(false)} onSent={() => { setOpen(false); setSent(true); }} />}
+    </>
+  );
+}
+
+function QuestionReview({ q, userId, quizId, quizTitle }: { q: ReviewQuestion; userId: string | null; quizId: string; quizTitle: string }) {
   const image = questionImageUrl(q.image_path);
   const status = !q.is_answered
     ? <Tag tone="grey">Not answered</Tag>
@@ -103,12 +117,18 @@ function QuestionReview({ q, canVote }: { q: ReviewQuestion; canVote: boolean })
         </div>
       )}
 
-      {canVote && <Thumbs questionId={q.id} initial={q.my_vote ?? null} />}
+      {userId && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Thumbs questionId={q.id} initial={q.my_vote ?? null} />
+          <ChallengeButton q={q} quizId={quizId} quizTitle={quizTitle} userId={userId} />
+        </div>
+      )}
     </article>
   );
 }
 
-export function ReviewView({ review, guest, quizId }: { review: Review; guest: boolean; quizId: string }) {
+export function ReviewView({ review, userId, quizId }: { review: Review; userId: string | null; quizId: string }) {
+  const guest = userId === null;
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -141,7 +161,7 @@ export function ReviewView({ review, guest, quizId }: { review: Review; guest: b
       </div>
 
       <div className="flex flex-col gap-4">
-        {review.questions.map((q) => <QuestionReview key={q.id} q={q} canVote={!guest} />)}
+        {review.questions.map((q) => <QuestionReview key={q.id} q={q} userId={userId} quizId={quizId} quizTitle={review.quiz.title} />)}
       </div>
     </div>
   );

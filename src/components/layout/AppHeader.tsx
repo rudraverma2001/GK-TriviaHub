@@ -10,8 +10,13 @@ export async function AppHeader() {
   const { data } = await getAuthUser(supabase);
   let name = '';
   let isAdmin = false;
+  let newDecisions = 0;
   if (data.user) {
-    const { data: profile } = await supabase.from('profiles').select('display_name, role').eq('id', data.user.id).single();
+    const [{ data: profile }, notices] = await Promise.all([
+      supabase.from('profiles').select('display_name, role').eq('id', data.user.id).single(),
+      supabase.from('challenge_notices').select('id', { count: 'exact', head: true }).is('seen_at', null),
+    ]);
+    newDecisions = notices.count ?? 0;
     name = profile?.display_name || data.user.email || 'You';
     isAdmin = profile?.role === 'admin';
   }
@@ -24,7 +29,7 @@ export async function AppHeader() {
             <span aria-hidden className="flex size-[34px] items-center justify-center rounded-[10px] bg-gold font-display text-lg font-bold text-ink">G</span>
             <span className="font-display text-lg font-semibold">{SITE_NAME}</span>
           </Link>
-          <NavLinks />
+          <NavLinks newDecisions={newDecisions} />
         </div>
         <div className="flex items-center gap-2">
           {data.user ? (

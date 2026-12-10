@@ -19,5 +19,5 @@ export function GuestResult({ quizId }: { quizId: string }) {
       </div>
     );
   }
-  return <ReviewView review={review} guest quizId={quizId} />;
+  return <ReviewView review={review} userId={null} quizId={quizId} />;
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { clearGuestCookie } from '@/lib/guest';
 import { createClient } from '@/lib/supabase/client';
 
 export function SignOutButton() {
@@ -10,7 +11,8 @@ export function SignOutButton() {
   async function signOut() {
     setBusy(true);
     await createClient().auth.signOut();
-    router.push('/');
+    clearGuestCookie();
+    router.push('/sign-in');
     router.refresh();
   }
   return (

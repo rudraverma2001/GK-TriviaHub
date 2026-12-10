@@ -6,7 +6,7 @@ import { formatMarks } from '@/lib/format';
 import type { QuizCard } from './types';
 
 type Collection = { id: string; name: string };
-type Result = { quiz_id: string; score: number; max_score: number };
+type Result = { id: string; quiz_id: string; score: number; max_score: number };
 
 export function HomeBrowser({
   quizzes, collections, results,
@@ -106,9 +106,16 @@ export function HomeBrowser({
                     Your last score <strong>{formatMarks(r.score)} / {formatMarks(r.max_score)}</strong>
                   </div>
                 )}
-                <Link href={`/quiz/${q.id}`} className="mt-auto inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
-                  {r ? 'Reattempt' : 'Start'}
-                </Link>
+                <div className="mt-auto flex flex-col gap-2">
+                  <Link href={`/quiz/${q.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
+                    {r ? 'Reattempt' : 'Start'}
+                  </Link>
+                  {r && (
+                    <Link href={`/results/${r.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-white font-semibold hover:bg-cream">
+                      Review answers
+                    </Link>
+                  )}
+                </div>
               </article>
             );
           })}

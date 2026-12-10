@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { clearGuestCookie, setGuestCookie } from '@/lib/guest';
 import { useState } from 'react';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { Button } from '@/components/ui/Button';
@@ -51,6 +52,7 @@ export function SignInForm({ initialError, initialInfo }: { initialError?: strin
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError('That email and password did not match.');
       else {
+        clearGuestCookie();
         router.push('/');
         router.refresh();
       }
@@ -62,6 +64,7 @@ export function SignInForm({ initialError, initialInfo }: { initialError?: strin
       });
       if (error) setError(error.message);
       else if (data.session) {
+        clearGuestCookie();
         router.push('/');
         router.refresh();
       } else setInfo('Check your email for a link to confirm your account.');
@@ -144,9 +147,7 @@ export function SignInForm({ initialError, initialInfo }: { initialError?: strin
       </form>
 
       <div className="flex flex-col items-center gap-2 pt-1">
-        <Link href="/" className="w-full">
-          <Button type="button" variant="dashed" className="h-[46px]">Continue as guest</Button>
-        </Link>
+        <Button type="button" variant="dashed" className="h-[46px]" onClick={() => { setGuestCookie(); router.push('/'); }}>Continue as guest</Button>
         <span className="text-center text-[13px] text-muted">
           Guests can take quizzes. Attempt history isn&apos;t kept, and guests can&apos;t challenge answers or send feedback.
         </span>

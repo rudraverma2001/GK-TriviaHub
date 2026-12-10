@@ -11,5 +11,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!auth.user) redirect('/sign-in');
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', auth.user.id).single();
   if (profile?.role !== 'admin') redirect('/');
-  return <AdminShell>{children}</AdminShell>;
+  const { count } = await supabase.from('challenges').select('id', { count: 'exact', head: true }).eq('status', 'open');
+  return <AdminShell openChallenges={count ?? 0}>{children}</AdminShell>;
 }
