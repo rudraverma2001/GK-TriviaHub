@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/client';
 
 type Mode = 'signin' | 'signup';
 
-export function SignInForm({ initialError, initialInfo }: { initialError?: string; initialInfo?: string }) {
+export function SignInForm({ initialError, initialInfo, next = '/' }: { initialError?: string; initialInfo?: string; next?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
@@ -42,19 +42,19 @@ export function SignInForm({ initialError, initialInfo }: { initialError?: strin
       if (error) setError('That email and password did not match.');
       else {
         clearGuestCookie();
-        router.push('/');
+        router.push(next);
         router.refresh();
       }
     } else {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${origin()}/auth/callback`, data: { full_name: name.trim() } },
+        options: { emailRedirectTo: `${origin()}/auth/callback${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`, data: { full_name: name.trim() } },
       });
       if (error) setError(error.message);
       else if (data.session) {
         clearGuestCookie();
-        router.push('/');
+        router.push(next);
         router.refresh();
       } else setInfo('Check your email for a link to confirm your account.');
     }
@@ -125,7 +125,7 @@ export function SignInForm({ initialError, initialInfo }: { initialError?: strin
       </form>
 
       <div className="flex flex-col items-center gap-2 pt-1">
-        <Button type="button" variant="dashed" className="h-[46px]" onClick={() => { setGuestCookie(); router.push('/'); }}>Continue as guest</Button>
+        <Button type="button" variant="dashed" className="h-[46px]" onClick={() => { setGuestCookie(); router.push(next); }}>Continue as guest</Button>
         <span className="text-center text-[13px] text-muted">
           Guests can take quizzes. Attempt history isn&apos;t kept, and guests can&apos;t challenge answers or send feedback.
         </span>

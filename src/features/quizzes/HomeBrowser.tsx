@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { formatClock, formatMarks } from '@/lib/format';
+import { listGuestResults } from '@/features/player/storage';
 import type { QuizCard } from './types';
 
 type Collection = { id: string; name: string };
@@ -25,8 +26,8 @@ function TimeLeft({ deadline, serverNow }: { deadline: string; serverNow: string
 }
 
 export function HomeBrowser({
-  quizzes, collections, results, running = [], serverNow = '',
-}: { quizzes: QuizCard[]; collections: Collection[]; results: Result[]; running?: Running[]; serverNow?: string }) {
+  quizzes, collections, results, running = [], serverNow = '', guest = false, canReattempt = false,
+}: { quizzes: QuizCard[]; collections: Collection[]; results: Result[]; running?: Running[]; serverNow?: string; guest?: boolean; canReattempt?: boolean }) {
   const [tab, setTab] = useState('all');
   const [subject, setSubject] = useState('all');
   const [search, setSearch] = useState('');
@@ -37,7 +38,12 @@ export function HomeBrowser({
     quizzes.forEach((q) => q.category_id && q.category_name && map.set(q.category_id, q.category_name));
     return [...map].map(([id, name]) => ({ id, name }));
   }, [quizzes]);
-  const last = useMemo(() => new Map(results.map((r) => [r.quiz_id, r])), [results]);
+  // Guests have no account, so their finished attempts are the ones kept in this browser.
+  const [kept, setKept] = useState<Result[]>([]);
+  useEffect(() => {
+    if (guest) setKept(listGuestResults().map(({ quizId, result }) => ({ id: quizId, quiz_id: quizId, score: result.score, max_score: result.max_score })));
+  }, [guest]);
+  const last = useMemo(() => new Map((guest ? kept : results).map((r) => [r.quiz_id, r])), [guest, kept, results]);
   const live = useMemo(() => new Map(running.map((a) => [a.quiz_id, a])), [running]);
 
   const tabs = [
@@ -132,13 +138,14 @@ export function HomeBrowser({
                     <Link href={`/quiz/${q.id}/play?resume=${a.attempt_id}`} prefetch={false} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
                       Resume
                     </Link>
-                  ) : (
+                  ) : (!r || canReattempt) && (
                     <Link href={`/quiz/${q.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
                       {r ? 'Reattempt' : 'Start'}
                     </Link>
                   )}
                   {r && (
-                    <Link href={`/results/${r.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-white font-semibold hover:bg-cream">
+                    <Link href={guest ? `/results/guest?quiz=${q.id}` : `/results/${r.id}`}
+                          className={`inline-flex h-11 items-center justify-center rounded-[10px] font-semibold ${a || canReattempt ? 'border border-line-strong bg-white hover:bg-cream' : 'bg-brand text-white hover:bg-brand-dark'}`}>
                       Review answers
                     </Link>
                   )}

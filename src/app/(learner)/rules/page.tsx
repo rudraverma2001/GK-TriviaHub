@@ -8,9 +8,9 @@ const notes = [
   'There is one timer for the whole quiz. It keeps running if you leave or lose connection.',
   'When the timer reaches zero, your quiz is submitted and nothing more can be locked. Only locked answers are scored.',
   'Correct answers, your score and explanations appear only after you submit.',
-  'You can reattempt any quiz. Only your latest attempt is kept, and it replaces the old one when you submit.',
+  'Each quiz can be attempted once. If you leave a running attempt, you can resume it from the quiz card until the timer ends.',
   'After you submit, signed-in users can challenge an answer with a reason and proof, and rate each question with a thumbs up or down.',
-  'Guests can take quizzes, but their results aren’t saved and they can’t challenge answers or send feedback.',
+  'Guests can take each quiz once. Their result is kept only in that browser, and when they sign in they can add it to their account. Guests can’t challenge answers or send feedback until they do.',
 ];
 
 export default function RulesPage() {

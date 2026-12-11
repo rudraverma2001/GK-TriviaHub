@@ -111,7 +111,7 @@ export function usePlayer(paper: Paper, attempt: AttemptInfo | null) {
     if (!attempt) {
       const { data, error } = await createClient().rpc('grade_guest_attempt', { p_quiz_id: quizId, p_answers: lockedRef.current });
       if (error) { setMessage(error.message); setPhase('playing'); busy.current = false; return; }
-      saveGuestResult(quizId, data);
+      saveGuestResult(quizId, { ...(data as object), submitted_at: new Date().toISOString() });
       clearAttempt(key, quizId);
       router.push(`/results/guest?quiz=${quizId}`);
       return;

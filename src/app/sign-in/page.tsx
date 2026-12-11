@@ -16,10 +16,12 @@ const sample = [
 
 export const dynamic = 'force-dynamic';
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string; next?: string }> }) {
   const { data: auth } = await getAuthUser(await createClient());
-  if (auth.user) redirect('/');
-  const { error, notice } = await searchParams;
+  const { error, notice, next } = await searchParams;
+  // Where to go after signing in (only places on this site).
+  const after = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  if (auth.user) redirect(after);
   return (
     <main className="flex min-h-screen flex-wrap bg-cream">
       <section className="hidden min-w-0 flex-[1_1_480px] flex-col justify-between gap-12 bg-night p-14 text-white lg:flex">
@@ -56,7 +58,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <LogoMark size={40} tone="night" />
           <span className="font-display text-xl font-semibold">{SITE_NAME}</span>
         </div>
-        <SignInForm
+        <SignInForm next={after}
           initialError={error ? 'That link has expired or was already used. Sign in below, or use “Forgot password?”.' : undefined}
           initialInfo={notice === 'confirmed' ? 'If you just confirmed your email, you are all set. Please sign in below.' : undefined}
         />

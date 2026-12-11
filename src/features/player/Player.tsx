@@ -9,6 +9,7 @@ import type { AttemptInfo, Paper } from '@/features/quizzes/types';
 import { LeaveDialog, SubmitDialog, TimeUpDialog } from './Dialogs';
 import { Legend, LockIcon, QuestionGrid, SegmentBar } from './QuestionNav';
 import { QuestionPanel } from './QuestionPanel';
+import { loadGuestResult } from './storage';
 import { usePlayer } from './usePlayer';
 import { LogoMark } from '@/components/brand/Logo';
 
@@ -33,6 +34,10 @@ function NavButton({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonE
 export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: AttemptInfo | null; viewerName: string | null }) {
   const p = usePlayer(paper, attempt);
   const router = useRouter();
+  // A guest gets one attempt per quiz in this browser: if one is already kept here, show it instead.
+  useEffect(() => {
+    if (!attempt && loadGuestResult(paper.quiz.id)) router.replace(`/results/guest?quiz=${paper.quiz.id}`);
+  }, [attempt, paper.quiz.id, router]);
   const [leaveTo, setLeaveTo] = useState<string | null>(null); // asks first, so nobody leaves a running quiz by accident
   const [confirm, setConfirm] = useState(false);
   const [sheet, setSheet] = useState(false);

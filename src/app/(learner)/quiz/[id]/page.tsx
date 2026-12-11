@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatDate, formatMarks } from '@/lib/format';
+import { GuestBegin } from '@/features/results/GuestBegin';
 import type { QuizCard } from '@/features/quizzes/types';
 import { createClient, getAuthUser } from '@/lib/supabase/server';
 
@@ -22,11 +23,17 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
   const q = quiz as QuizCard;
 
   let state: State = { submitted: null, in_progress: null };
+  let isAdmin = false;
   if (auth.user) {
-    const { data } = await supabase.rpc('get_my_quiz_state', { p_quiz_id: id });
+    const [{ data }, { data: profile }] = await Promise.all([
+      supabase.rpc('get_my_quiz_state', { p_quiz_id: id }),
+      supabase.from('profiles').select('role').eq('id', auth.user.id).single(),
+    ]);
     if (data) state = data as State;
+    isAdmin = profile?.role === 'admin';
   }
-  const mode = !auth.user ? 'guest' : state.in_progress ? 'resume' : state.submitted ? 'reattempt' : 'new';
+  // One attempt per learner. Admins can reattempt, to test their own quizzes.
+  const mode = !auth.user ? 'guest' : state.in_progress ? 'resume' : state.submitted ? (isAdmin ? 'reattempt' : 'done') : 'new';
 
   const stats = [
     { value: q.question_count, label: 'questions' },
@@ -69,10 +76,15 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
         {rules.map((r) => <li key={r} className="flex gap-2.5"><span aria-hidden className="text-good">✓</span><span>{r}</span></li>)}
       </ul>
 
+      {mode === 'done' && state.submitted && (
+        <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
+          You have already attempted this quiz. You scored <strong>{formatMarks(state.submitted.score)} / {formatMarks(state.submitted.max_score)}</strong> on {formatDate(state.submitted.submitted_at)}. Each quiz can be attempted once.
+        </p>
+      )}
       {mode === 'reattempt' && state.submitted && (
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
           You scored <strong>{formatMarks(state.submitted.score)} / {formatMarks(state.submitted.max_score)}</strong> on {formatDate(state.submitted.submitted_at)}.
-          Your old result stays until you submit this new attempt, then it is replaced.{' '}
+          Your old result stays until you submit this new attempt, then it is replaced. (Only admins can reattempt.){' '}
           <Link href={`/results/${state.submitted.attempt_id}`} className="font-semibold text-brand underline">Review your answers</Link>
         </p>
       )}
@@ -83,18 +95,26 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
       )}
       {mode === 'guest' && (
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
-          You are a guest. You can take this quiz, but your result is not saved and you cannot challenge answers or send feedback.{' '}
-          <Link href="/sign-in" className="font-semibold text-brand underline">Sign in</Link> to keep your results.
+          You are a guest. You can take this quiz once in this browser. Your result stays on this device, and you can add it to your account when you sign in.{' '}
+          <Link href={`/sign-in?next=${encodeURIComponent(`/quiz/${id}`)}`} className="font-semibold text-brand underline">Sign in</Link> to keep your results.
         </p>
       )}
 
-      <Link
-        href={`/quiz/${id}/play${mode === 'resume' && state.in_progress ? `?resume=${state.in_progress.attempt_id}` : ''}`}
-        prefetch={false}
-        className="inline-flex h-[52px] items-center justify-center rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-dark"
-      >
-        {mode === 'resume' ? 'Resume quiz' : mode === 'reattempt' ? 'Begin new attempt' : 'Begin quiz'}
-      </Link>
+      {mode === 'done' && state.submitted ? (
+        <Link href={`/results/${state.submitted.attempt_id}`} className="inline-flex h-[52px] items-center justify-center rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-dark">
+          Review your answers
+        </Link>
+      ) : mode === 'guest' ? (
+        <GuestBegin quizId={id} />
+      ) : (
+        <Link
+          href={`/quiz/${id}/play${mode === 'resume' && state.in_progress ? `?resume=${state.in_progress.attempt_id}` : ''}`}
+          prefetch={false}
+          className="inline-flex h-[52px] items-center justify-center rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-dark"
+        >
+          {mode === 'resume' ? 'Resume quiz' : mode === 'reattempt' ? 'Begin new attempt' : 'Begin quiz'}
+        </Link>
+      )}
     </div>
   );
 }

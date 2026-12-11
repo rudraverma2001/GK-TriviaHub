@@ -20,6 +20,7 @@ export default async function HomePage() {
     // closes attempts whose time ran out, then lists the ones still running and the saved results
     auth.user ? supabase.rpc('get_my_home_state') : Promise.resolve({ data: null }),
   ]);
+  const profile = auth.user ? (await supabase.from('profiles').select('role').eq('id', auth.user.id).single()).data : null;
   const state = (mine.data as HomeState | null) ?? { server_now: new Date().toISOString(), running: [], results: [] };
 
   if (quizzes.error) {
@@ -32,6 +33,8 @@ export default async function HomePage() {
       results={state.results}
       running={state.running}
       serverNow={state.server_now}
+      guest={!auth.user}
+      canReattempt={profile?.role === 'admin'}
     />
   );
 }

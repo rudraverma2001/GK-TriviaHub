@@ -14,7 +14,7 @@ export function GuestResult({ quizId }: { quizId: string }) {
   if (!review) {
     return (
       <div className="mx-auto flex max-w-[560px] flex-col gap-3 rounded-2xl border border-line bg-white p-8 text-center">
-        <p>Guest results are not saved, so this one is gone.</p>
+        <p>This result is no longer kept in this browser. If you signed in, it may already be on your account.</p>
         <Link href="/" className="font-semibold text-brand underline">Back to all quizzes</Link>
       </div>
     );

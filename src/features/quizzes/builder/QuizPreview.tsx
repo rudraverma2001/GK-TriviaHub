@@ -10,17 +10,25 @@ import { DIFF } from './QuestionRow';
 import { QuestionBody } from './QuestionBody';
 import { moveItem, totalMarks, type BuilderQuestion, type QuizStatus } from './model';
 
-/** Every question of a quiz on one page. Drafts can be reordered here; the new order is stored only when "Save order" is pressed. */
+/** The correct answer as one short piece of text for the compact row. */
+function answerText(q: BuilderQuestion): string {
+  if (q.type === 'mcq') return q.correctOption === null ? '' : q.options[q.correctOption] ?? '';
+  return q.accepted[0] ?? '';
+}
+
+/** Every question of a quiz as one line, to see and reorder many at once. A line opens to show the whole question. */
 export function QuizPreview({ quizId, title, status, minutes, questions }: {
   quizId: string; title: string; status: QuizStatus; minutes: number; questions: BuilderQuestion[];
 }) {
   const router = useRouter();
   const [list, setList] = useState(questions);
   const [show, setShow] = useState(true);
+  const [open, setOpen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const locked = status !== 'draft';
   const changed = list.some((q, i) => q.id !== questions[i]?.id);
+  const allOpen = list.length > 0 && open.size === list.length;
 
   useEffect(() => {
     if (!changed) return;
@@ -28,6 +36,8 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [changed]);
+
+  const toggle = (id: string) => setOpen((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   async function saveOrder() {
     setBusy(true); setMsg(null);
@@ -38,8 +48,9 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
     router.refresh();
   }
 
+  const chip = 'flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold';
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <Link href={`/admin/quizzes/${quizId}`} className="text-sm font-semibold text-brand hover:underline">← Back to the quiz</Link>
@@ -53,9 +64,11 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
             <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="size-4 accent-[#4338ca]" />
             Show correct answers
           </label>
+          <button type="button" onClick={() => setOpen(allOpen ? new Set() : new Set(list.map((q) => q.id)))}
+                  className="h-11 rounded-[10px] border border-line-strong bg-white px-4 text-sm font-semibold">{allOpen ? 'Collapse all' : 'Expand all'}</button>
           {!locked && (
             <>
-              {changed && <button type="button" disabled={busy} onClick={() => { setList(questions); setMsg(null); }} className="h-11 rounded-[10px] px-4 text-sm font-semibold text-[#3b3a55]">Undo changes</button>}
+              {changed && <button type="button" disabled={busy} onClick={() => { setList(questions); setMsg(null); }} className="h-11 rounded-[10px] px-3 text-sm font-semibold text-[#3b3a55]">Undo changes</button>}
               <button type="button" disabled={!changed || busy} onClick={saveOrder}
                       className="h-11 rounded-[10px] bg-brand px-6 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50">{busy ? 'Saving…' : 'Save order'}</button>
             </>
@@ -69,19 +82,32 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
       {locked && <p className="text-sm text-muted">This quiz is {status}, so its order is locked.</p>}
 
       {list.length === 0 && <div className="rounded-2xl border border-dashed border-[#9c9ab8] bg-white p-8 text-center text-muted">This quiz has no questions yet.</div>}
-      <SortableList items={list} getId={(q) => q.id} disabled={locked} onMove={(from, to) => { setList((p) => moveItem(p, from, to)); setMsg(null); }}
-                    renderItem={(q, i, handle) => (
-                      <article className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 ${handle.dragging ? 'border-brand' : 'border-line'}`}>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                          {handle.node}
-                          <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-night font-display text-sm font-bold text-white">{i + 1}</span>
-                          <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5 text-xs font-semibold">{q.type === 'mcq' ? 'MCQ' : 'One word'}</span>
-                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${DIFF[q.difficulty]}`}>{q.difficulty}</span>
-                          <span className="ml-auto text-sm font-semibold text-muted">+{formatMarks(Number(q.marksCorrect))}{Number(q.marksWrong) > 0 ? ` / −${formatMarks(Number(q.marksWrong))}` : ''}</span>
-                        </div>
-                        <QuestionBody q={q} showAnswers={show} />
-                      </article>
-                    )} />
+      <SortableList items={list} getId={(q) => q.id} disabled={locked} className="flex flex-col gap-1.5"
+                    onMove={(from, to) => { setList((p) => moveItem(p, from, to)); setMsg(null); }}
+                    renderItem={(q, i, handle) => {
+                      const isOpen = open.has(q.id);
+                      const ans = show ? answerText(q) : '';
+                      return (
+                        <article className={`rounded-xl border bg-white ${handle.dragging || isOpen ? 'border-brand' : 'border-line'}`}>
+                          <div className="flex items-center gap-2.5 px-3 py-2">
+                            {handle.node}
+                            <span aria-hidden className="flex size-7 flex-none items-center justify-center rounded-full bg-night font-display text-xs font-bold text-white">{i + 1}</span>
+                            <p className="min-w-0 flex-1 truncate text-sm font-medium" title={q.bodyText}>{q.bodyText}</p>
+                            {ans && <span title={ans} className="hidden max-w-[180px] flex-none truncate rounded-md border border-good bg-[#f0fdf4] px-2 py-0.5 text-xs font-semibold text-good md:inline">{ans}</span>}
+                            <span className={`${chip} hidden capitalize sm:inline ${DIFF[q.difficulty]}`}>{q.difficulty}</span>
+                            <span className={`${chip} hidden bg-[#ecebf3] lg:inline`}>{q.type === 'mcq' ? 'MCQ' : 'One word'}</span>
+                            <span className="flex-none text-xs font-semibold text-muted">+{formatMarks(Number(q.marksCorrect))}{Number(q.marksWrong) > 0 ? ` / −${formatMarks(Number(q.marksWrong))}` : ''}</span>
+                            <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} details of question ${i + 1}`} onClick={() => toggle(q.id)}
+                                    className="flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-cream">{isOpen ? '▴' : '▾'}</button>
+                          </div>
+                          {isOpen && (
+                            <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
+                              <QuestionBody q={q} showAnswers={show} />
+                            </div>
+                          )}
+                        </article>
+                      );
+                    }} />
     </div>
   );
 }

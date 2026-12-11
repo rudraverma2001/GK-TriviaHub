@@ -7,6 +7,7 @@ import { formatDate, formatMarks } from '@/lib/format';
 import type { Review, ReviewQuestion } from '@/features/quizzes/types';
 import { ChallengeDialog } from '@/features/challenges/ChallengeDialog';
 import { createClient } from '@/lib/supabase/client';
+import { GuestChallengeButton } from './GuestChallengeButton';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -117,17 +118,19 @@ function QuestionReview({ q, userId, quizId, quizTitle }: { q: ReviewQuestion; u
         </div>
       )}
 
-      {userId && (
+      {userId ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Thumbs questionId={q.id} initial={q.my_vote ?? null} />
           <ChallengeButton q={q} quizId={quizId} quizTitle={quizTitle} userId={userId} />
         </div>
+      ) : (
+        <div className="flex justify-end"><GuestChallengeButton quizId={quizId} /></div>
       )}
     </article>
   );
 }
 
-export function ReviewView({ review, userId, quizId }: { review: Review; userId: string | null; quizId: string }) {
+export function ReviewView({ review, userId, quizId, canReattempt = false }: { review: Review; userId: string | null; quizId: string; canReattempt?: boolean }) {
   const guest = userId === null;
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-6">
@@ -138,8 +141,8 @@ export function ReviewView({ review, userId, quizId }: { review: Review; userId:
 
       {guest && (
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
-          This result is not saved. Close this page and it is gone.{' '}
-          <Link href="/sign-in" className="font-semibold text-brand underline">Sign in</Link> next time to keep your results and send feedback.
+          This result is kept only in this browser.{' '}
+          <Link href={`/sign-in?next=${encodeURIComponent(`/results/guest?quiz=${quizId}`)}`} className="font-semibold text-brand underline">Sign in</Link> to add it to your account, send challenges and feedback.
         </p>
       )}
 
@@ -156,8 +159,8 @@ export function ReviewView({ review, userId, quizId }: { review: Review; userId:
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link href={`/quiz/${quizId}`} className="inline-flex h-11 items-center rounded-[10px] bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark">Reattempt</Link>
-        <Link href="/" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">All quizzes</Link>
+        {canReattempt && <Link href={`/quiz/${quizId}`} className="inline-flex h-11 items-center rounded-[10px] bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark">Reattempt</Link>}
+        <Link href="/" className={`inline-flex h-11 items-center rounded-[10px] px-5 text-sm font-semibold ${canReattempt ? 'border border-line-strong bg-white' : 'bg-brand text-white hover:bg-brand-dark'}`}>All quizzes</Link>
       </div>
 
       <div className="flex flex-col gap-4">

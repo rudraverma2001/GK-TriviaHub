@@ -14,6 +14,8 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   const { data, error } = await supabase.rpc('get_attempt_review', { p_attempt_id: attemptId });
   if (error || !data) notFound();
   const review = data as Review;
+  // Only admins can reattempt (for testing). Everyone else has one attempt per quiz.
+  const { data: profile } = auth.user ? await supabase.from('profiles').select('role').eq('id', auth.user.id).single() : { data: null };
   return (
     <>
       {late && (
@@ -21,7 +23,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
           Time ran out while you were away. Your locked answers were submitted.
         </p>
       )}
-      <ReviewView review={review} userId={auth.user?.id ?? null} quizId={review.quiz.id} />
+      <ReviewView review={review} userId={auth.user?.id ?? null} quizId={review.quiz.id} canReattempt={profile?.role === 'admin'} />
     </>
   );
 }

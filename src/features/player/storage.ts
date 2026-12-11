@@ -43,5 +43,26 @@ export function clearAttempt(key: string, quizId: string) {
   }
 }
 
-export const saveGuestResult = (quizId: string, v: unknown) => write(session(), `guest-result:${quizId}`, v);
-export const loadGuestResult = <T,>(quizId: string) => read<T | null>(session(), `guest-result:${quizId}`, null);
+// Guest results stay in this browser (localStorage), so they survive closing the tab and opening the email confirmation link in a new one.
+const GUEST_RESULT = 'guest-result:';
+export type StoredGuestResult = { quiz: { id: string; title: string }; score: number; max_score: number; submitted_at?: string; questions: { id: string; your_answer: string | null; is_answered: boolean }[] };
+export const saveGuestResult = (quizId: string, v: unknown) => write(local(), GUEST_RESULT + quizId, v);
+export const loadGuestResult = <T,>(quizId: string) => read<T | null>(local(), GUEST_RESULT + quizId, null);
+export function clearGuestResult(quizId: string) {
+  try { local()?.removeItem(GUEST_RESULT + quizId); } catch { /* ignore */ }
+}
+/** Every guest result kept in this browser, newest first. */
+export function listGuestResults(): { quizId: string; result: StoredGuestResult }[] {
+  const store = local();
+  if (!store) return [];
+  const out: { quizId: string; result: StoredGuestResult }[] = [];
+  try {
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (!k?.startsWith(GUEST_RESULT)) continue;
+      const result = read<StoredGuestResult | null>(store, k, null);
+      if (result?.quiz?.id && Array.isArray(result.questions)) out.push({ quizId: k.slice(GUEST_RESULT.length), result });
+    }
+  } catch { /* ignore */ }
+  return out.sort((a, b) => (b.result.submitted_at ?? '').localeCompare(a.result.submitted_at ?? ''));
+}
