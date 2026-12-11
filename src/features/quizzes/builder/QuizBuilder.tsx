@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { blankQuestion } from '@/features/questions/defaults';
 import { cleanupOrphans } from '@/features/questions/images';
+import { SortableList } from '@/components/ui/SortableList';
 import { QuestionEditor } from '@/features/questions/QuestionEditor';
 import type { Tag } from '@/features/questions/TagPicker';
 import { formatMarks } from '@/lib/format';
@@ -41,8 +42,6 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [pendingBank, setPendingBank] = useState<BuilderQuestion | null>(null);
-  const [source, setSource] = useState<{ from: number } | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
   const listEnd = useRef<HTMLDivElement>(null);
 
   const locked = initial.status !== 'draft';
@@ -85,11 +84,6 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
     if (parseMarks(bulk.correct) === null || parseMarks(bulk.wrong) === null) { setMsg({ ok: false, text: 'Marks must be numbers, zero or more.' }); return; }
     changeList((p) => p.map((q) => ({ ...q, marksCorrect: bulk.correct, marksWrong: bulk.wrong })));
   };
-
-  function drop(at: number) {
-    if (source) move(source.from, Math.min(at, list.length - 1));
-    setSource(null); setOverIndex(null);
-  }
 
   async function onNewQuestionSaved(id: string) {
     try {
@@ -184,6 +178,9 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || (!dirty && !!initial.id)} onClick={() => save(false)}
                   className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : locked ? 'Save changes' : 'Save draft'}</button>
+          {initial.id && (dirty
+            ? <button type="button" onClick={() => setMsg({ ok: false, text: 'Save your changes first. The preview shows the saved quiz.' })} className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</button>
+            : <Link href={`/admin/quizzes/${initial.id}/preview`} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</Link>)}
           {!locked && <button type="button" disabled={busy} onClick={() => save(true)} className="h-11 rounded-[10px] bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60">Release quiz</button>}
         </div>
       </header>
@@ -239,18 +236,15 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
               No questions yet.{!locked && ' Create a new one, or add from the question bank.'}
             </div>
           )}
-          {list.map((q, i) => (
-            <QuestionRow key={q.id} q={q} number={i + 1} total={list.length} locked={locked}
-                         onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => askRemove(i)}
-                         drag={{ onDragStart: () => setSource({ from: i }), onDragEnd: () => { setSource(null); setOverIndex(null); }, onDropHere: () => drop(i), isOver: source !== null && overIndex === i, onOver: () => setOverIndex(i) }} />
-          ))}
+          <SortableList items={list} getId={(q) => q.id} onMove={move} disabled={locked}
+                        renderItem={(q, i, handle) => (
+                          <QuestionRow q={q} number={i + 1} total={list.length} locked={locked} handle={handle}
+                                       onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => askRemove(i)} />
+                        )} />
+          <div ref={listEnd} />
 
           {!locked && (
             <>
-              {source && <div ref={listEnd} onDragOver={(e) => { e.preventDefault(); setOverIndex(list.length); }} onDrop={(e) => { e.preventDefault(); drop(list.length); }}
-                   className={`rounded-2xl border-2 border-dashed p-4 text-center text-sm ${overIndex === list.length ? 'border-brand bg-[#eef0ff] text-brand' : 'border-[#c9c7d9] text-muted'}`}>
-                {`Drop here to move to the end (question ${list.length})`}
-              </div>}
               <div className="relative">
                 <button type="button" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}
                         className="h-11 rounded-[10px] bg-night px-5 text-sm font-semibold text-white">+ Add question</button>
