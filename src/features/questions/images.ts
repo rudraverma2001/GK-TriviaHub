@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import type { RichNode } from '@/features/quizzes/types';
 
@@ -56,4 +57,15 @@ export function imagePathsIn(doc: RichNode | null | undefined): string[] {
   };
   if (doc) walk(doc);
   return out;
+}
+
+/**
+ * Admin clean-up of questions that belong to no quiz any more: the database deletes them
+ * (leftovers older than a day, and ones just removed) and hands back their picture records, and this removes the files.
+ */
+export async function cleanupOrphans(supabase: SupabaseClient) {
+  const { data } = await supabase.rpc('cleanup_orphans');
+  const rows = (data ?? []) as { image_path: string | null; body: RichNode | null; explanation: RichNode | null }[];
+  const paths = rows.flatMap((r) => [r.image_path ?? '', ...imagePathsIn(r.body), ...imagePathsIn(r.explanation)]).filter(Boolean);
+  if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
 }

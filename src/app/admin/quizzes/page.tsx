@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cleanupOrphans } from '@/features/questions/images';
 import { QuizStatusActions } from '@/features/quizzes/QuizStatusActions';
 import type { QuizStatus } from '@/features/quizzes/builder/model';
 import { formatDate } from '@/lib/format';
@@ -19,6 +20,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
   const { tab } = await searchParams;
   const active = TABS.find((t) => t.key === tab)?.key ?? 'released';
   const supabase = await createClient();
+  await cleanupOrphans(supabase); // forgotten "only in this quiz" questions and their pictures
 
   const [rows, counts] = await Promise.all([
     supabase.from('quizzes').select('id, title, status, duration_minutes, created_at, released_at, collection:collections(name), quiz_questions(count)')

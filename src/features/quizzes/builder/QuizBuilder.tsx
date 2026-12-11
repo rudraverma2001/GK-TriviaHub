@@ -5,14 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { blankQuestion } from '@/features/questions/defaults';
+import { cleanupOrphans } from '@/features/questions/images';
 import { QuestionEditor } from '@/features/questions/QuestionEditor';
 import type { Tag } from '@/features/questions/TagPicker';
 import { formatMarks } from '@/lib/format';
 import { createClient } from '@/lib/supabase/client';
-import { useMediaQuery } from '@/lib/useMediaQuery';
 import { QuizStatusActions } from '../QuizStatusActions';
 import { AddToBankDialog } from './AddToBankDialog';
-import { BankPicker } from './BankPicker';
 import { DEFAULT_MARKS, fetchBuilderQuestions, moveItem, parseMarks, totalMarks, validateQuiz, type BuilderQuestion, type QuizStatus } from './model';
 import { QuestionRow } from './QuestionRow';
 
@@ -21,7 +20,6 @@ export type BuilderInitial = {
   status: QuizStatus; attempts: number; questions: BuilderQuestion[];
 };
 type Opt = { id: string; name: string };
-type Source = { kind: 'row'; from: number } | { kind: 'bank'; id: string };
 type Message = { ok: boolean; text: string };
 
 const STATUS_STYLE: Record<QuizStatus, string> = { draft: 'bg-[#fef3c7] text-[#92400e]', released: 'bg-[#dcfce7] text-good', archived: 'bg-[#ecebf3] text-[#3b3a55]' };
@@ -31,7 +29,6 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   initial: BuilderInitial; categories: Opt[]; collections: Opt[]; tags: Tag[]; defaultNote: string;
 }) {
   const router = useRouter();
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [d, setD] = useState({ title: initial.title, description: initial.description, minutes: initial.minutes, categoryId: initial.categoryId, collectionId: initial.collectionId });
   const [list, setList] = useState(initial.questions);
   const [bulk, setBulk] = useState<{ correct: string; wrong: string }>({ ...DEFAULT_MARKS });
@@ -39,10 +36,12 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Message | null>(null);
   const [menu, setMenu] = useState(false);
-  const [panel, setPanel] = useState(false);
+  const [askTitle, setAskTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [pendingBank, setPendingBank] = useState<BuilderQuestion | null>(null);
-  const [source, setSource] = useState<Source | null>(null);
+  const [source, setSource] = useState<{ from: number } | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const listEnd = useRef<HTMLDivElement>(null);
 
@@ -50,7 +49,6 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   const touch = () => { setDirty(true); setMsg(null); };
   const setDetail = (k: keyof typeof d) => (v: string) => { setD((p) => ({ ...p, [k]: v })); touch(); };
   const changeList = (fn: (prev: BuilderQuestion[]) => BuilderQuestion[]) => { setList(fn); touch(); };
-  const addedIds = new Set(list.map((q) => q.id));
 
   useEffect(() => {
     if (!dirty) return;
@@ -59,14 +57,6 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  async function addById(id: string, at?: number) {
-    if (addedIds.has(id)) return;
-    try {
-      const [q] = await fetchBuilderQuestions(createClient(), [id]);
-      if (!q) { setMsg({ ok: false, text: 'That question could not be loaded.' }); return; }
-      insert(q, at);
-    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not add the question.' }); }
-  }
   function insert(q: BuilderQuestion, at?: number) {
     changeList((prev) => {
       if (prev.some((x) => x.id === q.id)) return prev;
@@ -79,14 +69,25 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
     changeList((p) => p.map((q, j) => (j === i ? { ...q, [field]: value } : q)));
   const move = (from: number, to: number) => changeList((p) => moveItem(p, from, to));
   const remove = (i: number) => changeList((p) => p.filter((_, j) => j !== i));
+  // A bank question is only taken out of the quiz. A question made just for this quiz is deleted for good, after asking.
+  const askRemove = (i: number) => { if (list[i].inBank) remove(i); else setConfirmDelete(i); };
+  async function deleteQuizOnly() {
+    if (confirmDelete === null) return;
+    const i = confirmDelete;
+    const supabase = createClient();
+    const { error } = await supabase.rpc('delete_quiz_only_question', { p_question_id: list[i].id });
+    setConfirmDelete(null);
+    if (error) { setMsg({ ok: false, text: error.message }); return; }
+    setList((p) => p.filter((_, j) => j !== i));
+    void cleanupOrphans(supabase);
+  }
   const applyBulk = () => {
     if (parseMarks(bulk.correct) === null || parseMarks(bulk.wrong) === null) { setMsg({ ok: false, text: 'Marks must be numbers, zero or more.' }); return; }
     changeList((p) => p.map((q) => ({ ...q, marksCorrect: bulk.correct, marksWrong: bulk.wrong })));
   };
 
   function drop(at: number) {
-    if (source?.kind === 'row') move(source.from, Math.min(at, list.length - 1));
-    else if (source?.kind === 'bank') void addById(source.id, at);
+    if (source) move(source.from, Math.min(at, list.length - 1));
     setSource(null); setOverIndex(null);
   }
 
@@ -108,18 +109,25 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
     setTimeout(() => listEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   }
 
-  async function save(release: boolean) {
-    const problem = validateQuiz(d, list, release);
-    if (problem) { setMsg({ ok: false, text: problem }); return; }
-    setBusy(true); setMsg(null);
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc('save_quiz', { p: {
+  /** Saves the quiz as it is on the page (as a draft) and returns its id, or null if something needs fixing first. */
+  async function persist(): Promise<string | null> {
+    const problem = validateQuiz(d, list, false);
+    if (problem) { setMsg({ ok: false, text: problem }); return null; }
+    const { data, error } = await createClient().rpc('save_quiz', { p: {
       id: initial.id, title: d.title.trim(), description: d.description, duration_minutes: Number(d.minutes),
       category_id: d.categoryId || null, collection_id: d.collectionId || null,
       questions: list.map((q) => ({ question_id: q.id, marks_correct: parseMarks(q.marksCorrect), marks_wrong: parseMarks(q.marksWrong) })),
     } });
-    if (error) { setBusy(false); setMsg({ ok: false, text: error.message }); return; }
-    const id = data as string;
+    if (error) { setMsg({ ok: false, text: error.message }); return null; }
+    return data as string;
+  }
+
+  async function save(release: boolean) {
+    if (release) { const problem = validateQuiz(d, list, true); if (problem) { setMsg({ ok: false, text: problem }); return; } }
+    setBusy(true); setMsg(null);
+    const id = await persist();
+    if (!id) { setBusy(false); return; }
+    const supabase = createClient();
     if (release) {
       const { error: relErr } = await supabase.from('quizzes').update({ status: 'released' }).eq('id', id);
       if (relErr) {
@@ -134,12 +142,36 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
     setMsg({ ok: true, text: locked ? 'Changes saved.' : 'Draft saved.' }); router.refresh();
   }
 
-  const stat = 'flex flex-col whitespace-nowrap rounded-xl bg-cream px-4 py-2.5 text-xs font-semibold text-muted';
-  const picker = (
-    <BankPicker categories={categories} tags={tags} addedIds={addedIds} disabled={locked} onClose={() => setPanel(false)}
-                onAdd={(id) => void addById(id)} onDragCard={(id) => setSource(id ? { kind: 'bank', id } : null)} />
-  );
+  /** "Add from question bank": keeps the quiz safe as a draft first, then opens the bank in pick mode. */
+  async function goToBank() {
+    if (!d.title.trim()) { setTitleDraft(''); setAskTitle(true); return; }
+    setBusy(true); setMsg(null);
+    const id = initial.id && !dirty ? initial.id : await persist();
+    if (!id) { setBusy(false); return; }
+    setDirty(false);
+    router.push(`/admin/questions?pickFor=${id}`);
+  }
+  function confirmTitle() {
+    const t = titleDraft.trim();
+    if (!t) return;
+    setD((p) => ({ ...p, title: t })); setAskTitle(false);
+    setTimeout(() => void goToBankWith(t), 0);
+  }
+  async function goToBankWith(title: string) {
+    setBusy(true); setMsg(null);
+    const problem = validateQuiz({ ...d, title }, list, false);
+    if (problem) { setMsg({ ok: false, text: problem }); setBusy(false); return; }
+    const { data, error } = await createClient().rpc('save_quiz', { p: {
+      id: initial.id, title, description: d.description, duration_minutes: Number(d.minutes),
+      category_id: d.categoryId || null, collection_id: d.collectionId || null,
+      questions: list.map((q) => ({ question_id: q.id, marks_correct: parseMarks(q.marksCorrect), marks_wrong: parseMarks(q.marksWrong) })),
+    } });
+    if (error) { setMsg({ ok: false, text: error.message }); setBusy(false); return; }
+    setDirty(false);
+    router.push(`/admin/questions?pickFor=${data as string}`);
+  }
 
+  const stat = 'flex flex-col whitespace-nowrap rounded-xl bg-cream px-4 py-2.5 text-xs font-semibold text-muted';
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center gap-3">
@@ -164,7 +196,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
       )}
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`rounded-xl p-3 text-sm font-medium ${msg.ok ? 'bg-[#dcfce7] text-good' : 'bg-[#fde2e4] text-danger'}`}>{msg.text}</p>}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-5">
         <main className="flex min-w-0 flex-col gap-4">
           <section aria-label="Quiz details" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 sm:p-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -204,21 +236,21 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
 
           {list.length === 0 && (
             <div className="rounded-2xl border border-dashed border-[#9c9ab8] bg-white p-8 text-center text-muted">
-              No questions yet.{!locked && ' Create a new one, or pick from the question bank.'}
+              No questions yet.{!locked && ' Create a new one, or add from the question bank.'}
             </div>
           )}
           {list.map((q, i) => (
             <QuestionRow key={q.id} q={q} number={i + 1} total={list.length} locked={locked}
-                         onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => remove(i)}
-                         drag={{ onDragStart: () => setSource({ kind: 'row', from: i }), onDragEnd: () => { setSource(null); setOverIndex(null); }, onDropHere: () => drop(i), isOver: source !== null && overIndex === i, onOver: () => setOverIndex(i) }} />
+                         onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => askRemove(i)}
+                         drag={{ onDragStart: () => setSource({ from: i }), onDragEnd: () => { setSource(null); setOverIndex(null); }, onDropHere: () => drop(i), isOver: source !== null && overIndex === i, onOver: () => setOverIndex(i) }} />
           ))}
 
           {!locked && (
             <>
-              <div ref={listEnd} onDragOver={(e) => { e.preventDefault(); setOverIndex(list.length); }} onDrop={(e) => { e.preventDefault(); drop(list.length); }}
-                   className={`rounded-2xl border-2 border-dashed p-4 text-center text-sm ${source && overIndex === list.length ? 'border-brand bg-[#eef0ff] text-brand' : 'border-[#c9c7d9] text-muted'}`}>
-                {source ? `Drop here to add as question ${list.length + 1}` : 'Add questions below, or drag a card here'}
-              </div>
+              {source && <div ref={listEnd} onDragOver={(e) => { e.preventDefault(); setOverIndex(list.length); }} onDrop={(e) => { e.preventDefault(); drop(list.length); }}
+                   className={`rounded-2xl border-2 border-dashed p-4 text-center text-sm ${overIndex === list.length ? 'border-brand bg-[#eef0ff] text-brand' : 'border-[#c9c7d9] text-muted'}`}>
+                {`Drop here to move to the end (question ${list.length})`}
+              </div>}
               <div className="relative">
                 <button type="button" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}
                         className="h-11 rounded-[10px] bg-night px-5 text-sm font-semibold text-white">+ Add question</button>
@@ -227,11 +259,9 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
                     <button type="button" role="menuitem" onClick={() => { setMenu(false); setCreating(true); }} className="flex flex-col rounded-lg p-3 text-left hover:bg-cream">
                       <span className="text-sm font-semibold">Create new question</span><span className="text-xs text-muted">Write one from scratch, right here</span>
                     </button>
-                    {!isDesktop && (
-                      <button type="button" role="menuitem" onClick={() => { setMenu(false); setPanel(true); }} className="flex flex-col rounded-lg p-3 text-left hover:bg-cream">
-                        <span className="text-sm font-semibold">Pick from question bank</span><span className="text-xs text-muted">Open the panel, then tap + Add</span>
-                      </button>
-                    )}
+                    <button type="button" role="menuitem" disabled={busy} onClick={() => { setMenu(false); void goToBank(); }} className="flex flex-col rounded-lg p-3 text-left hover:bg-cream">
+                      <span className="text-sm font-semibold">Add from question bank</span><span className="text-xs text-muted">Opens the bank. Your quiz is saved as a draft first</span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -245,10 +275,35 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
           )}
         </main>
 
-        {!locked && isDesktop && <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">{picker}</div>}
       </div>
 
-      {!locked && !isDesktop && panel && <Modal title="Question bank" onClose={() => setPanel(false)} wide>{picker}</Modal>}
+      {askTitle && (
+        <Modal title="Name your quiz" onClose={() => setAskTitle(false)}>
+          <form onSubmit={(e) => { e.preventDefault(); confirmTitle(); }} className="flex flex-col gap-4">
+            <h2 className="font-display text-2xl font-bold">Name your quiz first</h2>
+            <p className="text-sm leading-relaxed text-muted">The quiz is saved as a draft before the question bank opens, so nothing is lost. You can change the title later.</p>
+            <input autoFocus value={titleDraft} onChange={(e) => setTitleDraft(e.target.value)} maxLength={120} placeholder="Quiz title" aria-label="Quiz title" className={`${input} w-full`} />
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <button type="button" onClick={() => setAskTitle(false)} className="h-11 rounded-[10px] px-4 text-sm font-semibold text-[#3b3a55]">Cancel</button>
+              <button type="submit" disabled={!titleDraft.trim()} className="h-11 rounded-[10px] bg-brand px-6 text-sm font-bold text-white disabled:opacity-50">Save draft and open bank</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {confirmDelete !== null && (
+        <Modal title="Delete this question?" onClose={() => setConfirmDelete(null)}>
+          <div className="flex flex-col gap-4">
+            <h2 className="font-display text-2xl font-bold">Delete this question for good?</h2>
+            <p className="text-sm leading-relaxed">
+              Question {confirmDelete + 1} was made only for this quiz, so removing it deletes it permanently, with its picture. It is not in the question bank and cannot be brought back.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Keep it</button>
+              <button type="button" onClick={() => void deleteQuizOnly()} className="h-11 rounded-[10px] bg-danger px-5 text-sm font-bold text-white">Delete permanently</button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {creating && (
         <Modal title="Create a new question" onClose={() => setCreating(false)} wide dismissable={false}>
           <QuestionEditor initial={blankQuestion()} categories={categories} tags={tags} defaultNote={defaultNote} usage={[]}

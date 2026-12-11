@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AddToQuizButton } from '@/features/questions/AddToQuizButton';
 import { DeleteQuestionButton } from '@/features/questions/DeleteQuestionButton';
 import { createClient } from '@/lib/supabase/server';
 import { formatDate } from '@/lib/format';
@@ -25,6 +26,16 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
   const page = Math.max(1, parseInt(one(sp.page)) || 1);
 
   const supabase = await createClient();
+  // Pick mode: opened from a draft quiz's "Add from question bank". Normal bank visits have no pickFor.
+  let pick: { id: string; title: string; ids: Set<string> } | null = null;
+  const pickId = uuid(one(sp.pickFor));
+  if (pickId) {
+    const [qz, inQuiz] = await Promise.all([
+      supabase.from('quizzes').select('id, title, status').eq('id', pickId).maybeSingle(),
+      supabase.from('quiz_questions').select('question_id').eq('quiz_id', pickId),
+    ]);
+    if (qz.data?.status === 'draft') pick = { id: qz.data.id, title: qz.data.title, ids: new Set((inQuiz.data ?? []).map((r) => r.question_id as string)) };
+  }
   let query = supabase.from('questions')
     .select(`id, type, body_text, difficulty, status, image_path, updated_at, category:categories(name),
              question_tags(tags(name)), quiz_questions(count)${tag ? ', tag_filter:question_tags!inner(tag_id)' : ''}`, { count: 'exact' })
@@ -46,7 +57,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
 
   const href = (over: Record<string, string>) => {
     const p = new URLSearchParams();
-    const cur: Record<string, string> = { tab, q, cat, tag, type, page: String(page), ...over };
+    const cur: Record<string, string> = { tab, q, cat, tag, type, page: String(page), pickFor: pick?.id ?? '', ...over };
     for (const [k, v] of Object.entries(cur)) if (v && !(k === 'tab' && v === 'all') && !(k === 'page' && v === '1')) p.set(k, v);
     const s = p.toString();
     return `/admin/questions${s ? `?${s}` : ''}`;
@@ -60,8 +71,16 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
           <h1 className="font-display text-3xl font-bold sm:text-[32px]">Question bank</h1>
           <p className="text-sm text-muted">{total} question{total === 1 ? '' : 's'}</p>
         </div>
-        <Link href="/admin/questions/new" className="inline-flex h-11 items-center rounded-[10px] bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-dark">+ New question</Link>
+        {pick
+          ? <Link href={`/admin/quizzes/${pick.id}`} className="inline-flex h-11 items-center rounded-[10px] bg-brand px-6 text-[15px] font-bold text-white hover:bg-brand-dark">Done ({pick.ids.size} in quiz)</Link>
+          : <Link href="/admin/questions/new" className="inline-flex h-11 items-center rounded-[10px] bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-dark">+ New question</Link>}
       </div>
+      {pick && (
+        <p className="rounded-xl border border-[#c7d2fe] bg-[#eef2ff] p-3 text-sm">
+          Adding to <strong className="break-words">{pick.title}</strong>. Press <strong>Add</strong> on each question you want, then <strong>Done</strong> to go back to the quiz.
+          {' '}<span className="text-muted">Only finished questions can be added.</span>
+        </p>
+      )}
 
       <nav aria-label="Difficulty" className="flex flex-wrap gap-2">
         {TABS.map(([k, t]) => (
@@ -72,6 +91,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
 
       <form method="get" action="/admin/questions" className="grid gap-3 rounded-2xl border border-line bg-white p-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]">
         {tab !== 'all' && <input type="hidden" name="tab" value={tab} />}
+        {pick && <input type="hidden" name="pickFor" value={pick.id} />}
         <input name="q" defaultValue={q} placeholder="Search question text" aria-label="Search question text" className="h-10 rounded-[10px] border border-line-strong px-3 text-sm" />
         <select name="cat" defaultValue={cat} aria-label="Category" className="h-10 rounded-[10px] border border-line-strong bg-white px-2 text-sm">
           <option value="">All categories</option>{(cats.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -111,8 +131,16 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
                 <span className="text-muted font-medium">{used === 0 ? 'Not used in a quiz' : `Used in ${used} quiz${used === 1 ? '' : 'zes'}`} · updated {formatDate(r.updated_at)}</span>
               </div>
               <div className="flex flex-wrap items-start gap-2">
-                <Link href={`/admin/questions/${r.id}`} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">Edit</Link>
-                <DeleteQuestionButton id={r.id} used={used} />
+                {pick ? (
+                  r.status === 'saved'
+                    ? <AddToQuizButton quizId={pick.id} questionId={r.id} added={pick.ids.has(r.id)} />
+                    : <span className="inline-flex h-9 items-center text-sm text-muted">Draft: finish it first to add it</span>
+                ) : (
+                  <>
+                    <Link href={`/admin/questions/${r.id}`} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">Edit</Link>
+                    <DeleteQuestionButton id={r.id} used={used} />
+                  </>
+                )}
               </div>
             </li>
           );
