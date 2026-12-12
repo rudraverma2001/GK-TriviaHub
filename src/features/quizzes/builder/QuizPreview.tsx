@@ -22,7 +22,7 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
 }) {
   const router = useRouter();
   const [list, setList] = useState(questions);
-  const [show, setShow] = useState(true);
+  const [show, setShow] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
