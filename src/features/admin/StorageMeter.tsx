@@ -36,7 +36,7 @@ export function StorageMeter({ usage }: { usage: Usage }) {
           Space is running low. Old data can be cleaned up, or the plan upgraded. Pictures are already shrunk when they are uploaded.
         </p>
       )}
-      <Bar label="Database (questions, quizzes, results)" used={usage.db_bytes} limit={DB_LIMIT_BYTES} note="Includes Supabase’s own system tables, so it never reads as zero." />
+      <Bar label="Database (questions, quizzes, results)" used={usage.db_bytes} limit={DB_LIMIT_BYTES} note="Counted the same way Supabase counts it, so it should match the Usage page in Supabase." />
       <Bar label={`Files (${usage.files_count} picture${usage.files_count === 1 ? '' : 's'} and proof${usage.files_count === 1 ? '' : 's'})`} used={usage.files_bytes} limit={FILES_LIMIT_BYTES} note="Question pictures, plus challenge proofs until they are deleted." />
     </section>
   );
