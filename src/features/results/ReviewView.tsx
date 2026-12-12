@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { RichContent, questionImageUrl } from '@/components/rich/RichContent';
+import { RichContent, hasRichText, questionImageUrl } from '@/components/rich/RichContent';
 import { formatDate, formatMarks } from '@/lib/format';
 import type { Review, ReviewQuestion } from '@/features/quizzes/types';
 import { ChallengeDialog } from '@/features/challenges/ChallengeDialog';
@@ -101,7 +101,7 @@ function QuestionReview({ q, userId, quizId, quizTitle }: { q: ReviewQuestion; u
         </div>
       )}
 
-      {q.explanation?.content?.length ? (
+      {hasRichText(q.explanation) ? (
         <div className="rounded-xl bg-brand-soft p-4">
           <h3 className="mb-1.5 text-sm font-bold text-night-2">Explanation</h3>
           <RichContent doc={q.explanation} className="text-[15px] leading-relaxed" />

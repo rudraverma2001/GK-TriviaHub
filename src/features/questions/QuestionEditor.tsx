@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { formatDate } from '@/lib/format';
 import { createClient } from '@/lib/supabase/client';
+import { hasRichText } from '@/components/rich/RichContent';
 import type { RichNode } from '@/features/quizzes/types';
 import { AutoText } from './AutoText';
 import type { EditorInitial } from './defaults';
@@ -59,7 +60,7 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
       correct_option: s.type === 'mcq' ? s.correctOption : null,
       accepted_answers: s.type === 'one_word' ? s.accepted.map((a) => a.trim()).filter(Boolean) : null,
       difficulty: s.difficulty, category_id: s.categoryId, status, tag_ids: s.tagIds,
-      explanation: s.explanation && s.explanation.content?.length ? s.explanation : null,
+      explanation: hasRichText(s.explanation) ? s.explanation : null, // an emptied editor still holds a blank paragraph: save nothing
       is_time_sensitive: s.timeSensitive, time_sensitive_note: s.timeSensitive ? s.note.trim() : null,
     };
     const { data, error } = await supabase.rpc('save_question', { p: payload });
@@ -228,7 +229,7 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
       )}
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`rounded-xl p-3 text-sm font-medium ${msg.ok ? 'bg-[#dcfce7] text-good' : 'bg-[#fde2e4] text-danger'}`}>{msg.text}</p>}
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-3 border-t border-line bg-cream/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">
+      <div className="flex flex-wrap gap-3 pt-1">
         <button type="button" disabled={busy} onClick={() => save('saved')} className="h-11 rounded-[10px] bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{busy ? 'Saving…' : embedded ? 'Save question' : 'Save'}</button>
         {!embedded && <button type="button" disabled={busy || inLiveQuiz} onClick={() => save('draft')} title={inLiveQuiz ? 'Not available: this question is in a released quiz' : undefined}
                 className="h-11 rounded-[10px] border border-line-strong bg-white px-6 text-[15px] font-semibold disabled:opacity-40">Save to draft</button>}

@@ -7,6 +7,14 @@ import type { RichNode } from '@/features/quizzes/types';
 const IMAGE_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/question-images/`;
 const ALIGN: Record<string, string> = { center: 'text-center', right: 'text-right', left: 'text-left' };
 
+/** True when rich text holds something to show: real words or a picture. An empty paragraph or only spaces does not count. */
+export function hasRichText(doc: RichNode | null | undefined): boolean {
+  if (!doc) return false;
+  if (doc.type === 'image') return true;
+  if (typeof doc.text === 'string' && doc.text.trim() !== '') return true;
+  return (doc.content ?? []).some(hasRichText);
+}
+
 function alignClass(node: RichNode) {
   return ALIGN[String(node.attrs?.textAlign ?? 'left')] ?? 'text-left';
 }

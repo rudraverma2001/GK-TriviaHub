@@ -1,4 +1,4 @@
-import { RichContent } from '@/components/rich/RichContent';
+import { RichContent, hasRichText } from '@/components/rich/RichContent';
 import type { BuilderQuestion } from './model';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -29,7 +29,7 @@ export function QuestionBody({ q, showAnswers }: { q: BuilderQuestion; showAnswe
         </div>
       )}
 
-      {showAnswers && q.explanation?.content?.length ? (
+      {showAnswers && hasRichText(q.explanation) ? (
         <div className="rounded-lg bg-cream p-3 text-sm">
           <span className="text-[11px] font-bold uppercase tracking-wide text-muted">Explanation · shown with results</span>
           <RichContent doc={q.explanation} className="mt-1" />
