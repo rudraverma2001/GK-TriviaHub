@@ -85,3 +85,15 @@ button:active:not(:disabled) { transform: scale(0.99); }
 @keyframes timer-sweep { to { transform: rotate(360deg); } }
 .timer-hand { transform-box: view-box; transform-origin: 12px 13px; animation: timer-sweep 60s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .timer-hand { animation: none; } }
+
+/* "Skip to main content" link: hidden until someone tabs to it with a keyboard */
+.skip-link { position: absolute; left: 0.75rem; top: -4rem; z-index: 100; border-radius: 0.5rem; background: var(--color-gold); padding: 0.6rem 1rem; font-weight: 700; color: var(--color-ink); }
+.skip-link:focus { top: 0.75rem; }
+
+/* Touch screens: keep buttons and fields big enough for a thumb (about 40 px). Checkboxes and radios keep their own size. */
+@media (pointer: coarse) {
+  button:not([role='radio']), select, input:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea {
+    min-height: 2.5rem;
+  }
+  button { min-width: 2.5rem; }
+}

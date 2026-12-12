@@ -88,7 +88,7 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        {!embedded && <Link href="/admin/questions" className="text-sm font-semibold text-brand hover:underline">← Question bank</Link>}
+        {!embedded && <Link href="/admin/questions" className="inline-block py-2 text-sm font-semibold text-brand hover:underline">← Question bank</Link>}
         <h1 className="font-display text-2xl font-bold sm:text-3xl">{s.id ? 'Edit question' : 'New question'}</h1>
         {s.id && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.status === 'draft' ? 'bg-[#fef3c7] text-[#92400e]' : 'bg-[#dcfce7] text-good'}`}>{s.status === 'draft' ? 'Draft' : 'Saved'}</span>}
       </div>

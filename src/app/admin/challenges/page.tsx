@@ -47,7 +47,7 @@ export default async function AdminChallengesPage({ searchParams }: { searchPara
       <nav aria-label="Challenge status" className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Link key={t.key} href={`/admin/challenges?tab=${t.key}`} aria-current={active === t.key ? 'page' : undefined}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${active === t.key ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}>{t.label} <span className="opacity-70">{t.n}</span></Link>
+                className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${active === t.key ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}>{t.label} <span className="opacity-70">{t.n}</span></Link>
         ))}
       </nav>
 

@@ -186,7 +186,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/quizzes" className="text-sm font-semibold text-brand hover:underline">← Quizzes</Link>
+        <Link href="/admin/quizzes" className="inline-block py-2 text-sm font-semibold text-brand hover:underline">← Quizzes</Link>
         <label className="min-w-[220px] flex-1">
           <span className="sr-only">Quiz title</span>
           <input value={d.title} onChange={(e) => setDetail('title')(e.target.value)} maxLength={120} placeholder="Quiz title" className={`${input} w-full font-display text-xl font-bold`} />

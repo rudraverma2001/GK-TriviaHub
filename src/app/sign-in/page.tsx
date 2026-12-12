@@ -23,7 +23,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const after = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
   if (auth.user) redirect(after);
   return (
-    <main className="flex min-h-screen flex-wrap bg-cream">
+    <main className="flex min-h-dvh flex-wrap bg-cream">
       <section className="hidden min-w-0 flex-[1_1_480px] flex-col justify-between gap-12 bg-night p-14 text-white lg:flex">
         <div className="flex items-center gap-3">
           <LogoMark size={40} />

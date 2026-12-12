@@ -85,7 +85,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
       <nav aria-label="Difficulty" className="flex flex-wrap gap-2">
         {TABS.map(([k, t]) => (
           <Link key={k} href={href({ tab: k, page: '1' })} aria-current={tab === k ? 'page' : undefined}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${tab === k ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}>{t}</Link>
+                className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${tab === k ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}>{t}</Link>
         ))}
       </nav>
 

@@ -77,7 +77,7 @@ export function HomeBrowser({
         <span className="min-w-[260px] flex-1 text-sm leading-relaxed text-muted">
           Correct answers earn marks, wrong answers can lose marks, skipped questions score 0. Only <strong className="text-ink">locked</strong> answers count. The timer submits your quiz automatically at zero.
         </span>
-        <Link href="/rules" className="text-sm font-semibold underline">Read all rules</Link>
+        <Link href="/rules" className="inline-block py-2 text-sm font-semibold underline">Read all rules</Link>
       </div>
 
       <div role="tablist" aria-label="Collections" className="flex flex-wrap gap-2.5">
@@ -95,7 +95,7 @@ export function HomeBrowser({
           <span className="mr-1 text-[13px] font-semibold text-muted">Subject</span>
           {[{ id: 'all', name: 'All subjects' }, ...subjects].map((s) => (
             <button key={s.id} type="button" onClick={() => setSubject(s.id)}
-                    className={`h-8 rounded-full border px-3.5 text-[13px] font-semibold transition-all duration-200 ${subject === s.id ? 'border-night bg-night text-white' : 'border-line-strong bg-white'}`}>
+                    className={`h-10 rounded-full border px-4 text-[13px] font-semibold transition-all duration-200 ${subject === s.id ? 'border-night bg-night text-white' : 'border-line-strong bg-white'}`}>
               {s.name}
             </button>
           ))}

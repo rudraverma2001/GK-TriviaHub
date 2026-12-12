@@ -20,7 +20,7 @@ export default function ResetPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
+    <main className="flex min-h-dvh items-center justify-center px-6">
       <form onSubmit={submit} className="flex w-full max-w-[420px] flex-col gap-5">
         <h1 className="font-display text-3xl font-bold">Choose a new password</h1>
         <PasswordField id="pw" label="New password" autoComplete="new-password" required

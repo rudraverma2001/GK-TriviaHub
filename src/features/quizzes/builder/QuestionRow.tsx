@@ -35,7 +35,7 @@ export function QuestionRow({ q, number, total, locked, onMarks, onMove, onRemov
         <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5 text-xs font-semibold">{q.type === 'mcq' ? 'MCQ' : 'One word'}</span>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${difficultyChip(q.difficulty)}`}>{difficultyLabel(q.difficulty)}</span>
         <span className="text-xs font-medium text-muted">{q.inBank ? 'From question bank' : 'Only in this quiz'}</span>
-        <button type="button" onClick={onEdit} className="text-sm font-semibold text-brand hover:underline">Edit question</button>
+        <button type="button" onClick={onEdit} className="py-2 text-sm font-semibold text-brand hover:underline">Edit question</button>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <MarksInput label={`Marks for correct, question ${number}`} prefix="Correct +" value={q.marksCorrect} disabled={locked} onChange={(v) => onMarks('marksCorrect', v)} />
           <MarksInput label={`Marks deducted for wrong, question ${number}`} prefix="Wrong −" value={q.marksWrong} disabled={locked} onChange={(v) => onMarks('marksWrong', v)} />

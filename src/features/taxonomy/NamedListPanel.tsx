@@ -71,7 +71,7 @@ export function NamedListPanel({ table, title, hint, countLabel, items, maxLengt
 
   const small = 'h-8 rounded-lg border px-2.5 text-xs font-semibold';
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5" aria-label={title}>
+    <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-white p-5" aria-label={title}>
       <div>
         <h2 className="font-display text-xl font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted">{hint}</p>
@@ -104,8 +104,8 @@ export function NamedListPanel({ table, title, hint, countLabel, items, maxLengt
                   <span className="text-xs text-muted">{it.count} {countLabel}</span>
                   {reorder && (
                     <span className="flex gap-1">
-                      <button type="button" aria-label={`Move ${it.name} up`} disabled={busy || i === 0} onClick={() => move(i, -1)} className={`${small} w-8 border-line-strong bg-white px-0 disabled:opacity-40`}>▲</button>
-                      <button type="button" aria-label={`Move ${it.name} down`} disabled={busy || i === items.length - 1} onClick={() => move(i, 1)} className={`${small} w-8 border-line-strong bg-white px-0 disabled:opacity-40`}>▼</button>
+                      <button type="button" aria-label={`Move ${it.name} up`} disabled={busy || i === 0} onClick={() => move(i, -1)} className={`${small} w-10 border-line-strong bg-white px-0 disabled:opacity-40`}>▲</button>
+                      <button type="button" aria-label={`Move ${it.name} down`} disabled={busy || i === items.length - 1} onClick={() => move(i, 1)} className={`${small} w-10 border-line-strong bg-white px-0 disabled:opacity-40`}>▼</button>
                     </span>
                   )}
                   {confirmDelete === it.id ? (

@@ -51,7 +51,7 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-6">
-      <Link href="/" className="text-sm font-semibold text-brand underline">&larr; All quizzes</Link>
+      <Link href="/" className="inline-block py-2 text-sm font-semibold text-brand underline">&larr; All quizzes</Link>
       <div className="flex flex-col gap-2">
         <h1 className="break-words font-display text-3xl font-bold sm:text-4xl">Before you begin</h1>
         <p className="break-words text-lg font-semibold">{q.title}</p>

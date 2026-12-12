@@ -30,7 +30,7 @@ export async function AppHeader() {
     <header className="bg-night text-white">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5 py-1">
             <LogoMark />
             <span className="font-display text-lg font-semibold">{SITE_NAME}</span>
           </Link>

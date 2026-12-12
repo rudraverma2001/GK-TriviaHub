@@ -27,7 +27,7 @@ function TimerIcon() {
 function NavButton({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" {...rest}
-            className="h-12 whitespace-nowrap rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold disabled:opacity-40 sm:px-5">{children}</button>
+            className="h-12 min-w-12 whitespace-nowrap rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold disabled:opacity-40 sm:px-5">{children}</button>
   );
 }
 
@@ -64,8 +64,9 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
     : state === 'selected' ? 'Not locked yet, so it won\u2019t be scored. Tap the option again to clear it.'
     : 'Pick an option, then lock it to count it. Tap a selected option again to clear it.';
 
-  const prevBtn = <NavButton onClick={() => go(index - 1)} disabled={index === 0}>← Previous</NavButton>;
-  const nextBtn = <NavButton onClick={() => go(index + 1)} disabled={index === qs.length - 1}>Next →</NavButton>;
+  // On very narrow phones only the arrows show, so the Lock button keeps its room; screen readers still hear the full words.
+  const prevBtn = <NavButton onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous question">← <span className="hidden min-[380px]:inline">Previous</span></NavButton>;
+  const nextBtn = <NavButton onClick={() => go(index + 1)} disabled={index === qs.length - 1} aria-label="Next question"><span className="hidden min-[380px]:inline">Next</span> →</NavButton>;
   const lockBtn = (extra: string) => (
     <button type="button" onClick={lockAndAdvance} disabled={over || state !== 'selected'}
             className={`flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-locked px-4 sm:px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 ${extra}`}>
@@ -86,6 +87,8 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
       {p.remaining === null ? '--:--' : formatClock(p.remaining)}
     </div>
   );
+  // Tells screen-reader users once when a minute is left (the timer itself does not speak every second).
+  const warning = <p role="status" className="sr-only">{low && p.phase === 'playing' ? 'Less than one minute left.' : ''}</p>;
   const submitBtn = (
     <button type="button" onClick={() => setConfirm(true)} disabled={over}
             className="h-10 rounded-[10px] bg-gold px-5 text-sm font-bold text-ink disabled:opacity-60">Submit</button>
@@ -102,7 +105,8 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
   const phoneBar = <div className="flex items-center gap-2.5">{prevBtn}{lockBtn('flex-1')}{nextBtn}</div>;
 
   return (
-    <div className="calm-page flex min-h-screen flex-col bg-cream">
+    <div className="calm-page flex min-h-dvh flex-col bg-cream">
+      {warning}
       <div className="sticky top-0 z-30">
         <header className="bg-night text-white">
           <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -128,7 +132,7 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
 
       <div className="mx-auto flex w-full max-w-[1280px] flex-1 gap-6 px-4 pb-5 pt-2 sm:px-6">
 
-        <main className="flex min-w-0 flex-1 flex-col gap-4 pb-28 lg:pb-8">
+        <main id="main" className="flex min-w-0 flex-1 flex-col gap-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8">
           <button type="button" onClick={() => setSheet(true)} className="flex flex-col gap-2 rounded-xl border border-line bg-white px-4 py-3 text-left lg:hidden" aria-label="Open question list">
             <span className="flex justify-between text-sm font-semibold"><span>Question {index + 1} of {qs.length} · {p.counts.left} left</span><span className="text-brand">List</span></span>
             <SegmentBar qs={qs} index={index} stateOf={p.stateOf} />
@@ -154,12 +158,12 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 py-3 lg:hidden">{phoneBar}</div>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(30,27,75,0.06)] lg:hidden">{phoneBar}</div>
 
       {sheet && (
         <div className="fixed inset-0 z-40 flex items-end bg-ink/50 lg:hidden" onClick={() => setSheet(false)}>
           <div role="dialog" aria-modal="true" aria-label="Question list" onClick={(e) => e.stopPropagation()}
-               className="flex max-h-[80vh] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl bg-white p-5">
+               className="flex max-h-[80dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <div className="mx-auto h-1 w-10 rounded-full bg-line-strong" />
             <div className="flex items-baseline justify-between"><h2 className="font-display text-lg font-semibold">Questions</h2><span className="text-sm font-semibold text-night-2">{p.counts.left} left</span></div>
             <QuestionGrid qs={qs} index={index} stateOf={p.stateOf} onPick={go} />

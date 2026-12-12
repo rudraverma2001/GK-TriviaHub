@@ -44,7 +44,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
       <nav aria-label="Quiz status" className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Link key={t.key} href={`/admin/quizzes?tab=${t.key}`} aria-current={active === t.key ? 'page' : undefined}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${active === t.key ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}>
+                className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${active === t.key ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}>
             {t.label} <span className="opacity-70">{countOf(t.key)}</span>
           </Link>
         ))}
