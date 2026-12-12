@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SignInLink } from '@/components/layout/SignInLink';
 import { NoticeList, type Notice } from '@/features/challenges/NoticeList';
 import { proposedLabel } from '@/features/challenges/types';
 import { formatDate } from '@/lib/format';
@@ -21,7 +21,7 @@ export default async function ChallengesPage() {
         <h1 className="font-display text-3xl font-bold">Your challenges</h1>
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
           Challenges need a signed-in account. Guests can take quizzes but can&apos;t challenge answers.{' '}
-          <Link href="/sign-in" className="font-semibold text-brand underline">Sign in</Link>
+          <SignInLink className="font-semibold text-brand underline">Sign in</SignInLink>
         </p>
       </div>
     );

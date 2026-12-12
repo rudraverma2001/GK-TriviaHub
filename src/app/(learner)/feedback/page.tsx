@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SignInLink } from '@/components/layout/SignInLink';
 import { FeedbackForm } from '@/features/feedback/FeedbackForm';
 import { createClient, getAuthUser } from '@/lib/supabase/server';
 
@@ -19,7 +19,7 @@ export default async function FeedbackPage() {
       {auth.user ? <FeedbackForm quizzes={quizzes} /> : (
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
           Feedback needs a signed-in account. Guests can take quizzes but can&apos;t send feedback.{' '}
-          <Link href="/sign-in" className="font-semibold text-brand underline">Sign in</Link>
+          <SignInLink className="font-semibold text-brand underline">Sign in</SignInLink>
         </p>
       )}
       <div className="rounded-xl bg-[#ecebf3] p-4 text-sm leading-relaxed">

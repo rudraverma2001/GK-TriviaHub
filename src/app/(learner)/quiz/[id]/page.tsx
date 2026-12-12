@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatDate, formatMarks } from '@/lib/format';
+import { SignInLink } from '@/components/layout/SignInLink';
 import { GuestBegin } from '@/features/results/GuestBegin';
 import type { QuizCard } from '@/features/quizzes/types';
 import { createClient, getAuthUser } from '@/lib/supabase/server';
@@ -95,8 +96,8 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
       )}
       {mode === 'guest' && (
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
-          You are a guest. You can take this quiz once in this browser. Your result stays on this device, and you can add it to your account when you sign in.{' '}
-          <Link href={`/sign-in?next=${encodeURIComponent(`/quiz/${id}`)}`} className="font-semibold text-brand underline">Sign in</Link> to keep your results.
+          You are a guest. You can take this quiz once in this browser. Your result stays on this device. To add it to your account, tap Sign in from this site after you finish, and complete signing in within 3 hours.{' '}
+          <SignInLink href={`/sign-in?next=${encodeURIComponent(`/quiz/${id}`)}`} className="font-semibold text-brand underline">Sign in</SignInLink> to keep your results.
         </p>
       )}
 

@@ -7,6 +7,7 @@ import { formatDate, formatMarks } from '@/lib/format';
 import type { Review, ReviewQuestion } from '@/features/quizzes/types';
 import { ChallengeDialog } from '@/features/challenges/ChallengeDialog';
 import { createClient } from '@/lib/supabase/client';
+import { SignInLink } from '@/components/layout/SignInLink';
 import { GuestChallengeButton } from './GuestChallengeButton';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -142,8 +143,8 @@ export function ReviewView({ review, userId, quizId, canReattempt = false }: { r
       {guest && (
         <p className="rounded-xl border border-note-line bg-note p-4 text-sm leading-relaxed">
           This result is kept only in this browser.{' '}
-          <Link href={`/sign-in?next=${encodeURIComponent(`/results/guest?quiz=${quizId}`)}`} className="font-semibold text-brand underline">Sign in</Link> to add it to your account, send challenges and feedback.
-        </p>
+          <SignInLink href={`/sign-in?next=${encodeURIComponent(`/results/guest?quiz=${quizId}`)}`} className="font-semibold text-brand underline">Sign in</SignInLink>{' '}
+          from here to add it to your account. Finish signing in within 3 hours, or it will not be added. You also need an account to send challenges and feedback.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-6 rounded-2xl bg-gradient-to-br from-night to-night-2 p-6 text-white">

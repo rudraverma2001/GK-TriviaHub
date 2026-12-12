@@ -10,7 +10,7 @@ const notes = [
   'Correct answers, your score and explanations appear only after you submit.',
   'Each quiz can be attempted once. If you leave a running attempt, you can resume it from the quiz card until the timer ends.',
   'After you submit, signed-in users can challenge an answer with a reason and proof, and rate each question with a thumbs up or down.',
-  'Guests can take each quiz once. Their result is kept only in that browser, and when they sign in they can add it to their account. Guests can’t challenge answers or send feedback until they do.',
+  'Guests can take each quiz once. Their result is kept only in that browser. If a guest taps Sign in on the site and finishes signing in within 3 hours, the result is added to their account. Guests can’t challenge answers or send feedback until they have an account.',
 ];
 
 export default function RulesPage() {

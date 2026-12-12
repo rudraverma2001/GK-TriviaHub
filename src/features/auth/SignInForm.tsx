@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { GuestSignInHint } from './GuestSignInHint';
 import { useRouter } from 'next/navigation';
 import { clearGuestCookie, setGuestCookie } from '@/lib/guest';
 import { useState } from 'react';
@@ -96,6 +97,7 @@ export function SignInForm({ initialError, initialInfo, next = '/' }: { initialE
         <h2 className="font-display text-[30px] font-bold">{mode === 'signin' ? 'Sign in' : 'Create account'}</h2>
         <p className="text-[15px] text-muted">Pick up where you left off, or create an account to start.</p>
       </div>
+      <GuestSignInHint />
 
       <div role="tablist" className="flex gap-1 rounded-xl bg-[#ecebf3] p-1">
         {tab('signin', 'Sign in')}

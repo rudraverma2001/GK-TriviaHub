@@ -1,3 +1,4 @@
+import { SignInLink } from '@/components/layout/SignInLink';
 import Link from 'next/link';
 import { SITE_NAME } from '@/lib/env';
 import { initials } from '@/lib/format';
@@ -52,7 +53,7 @@ export async function AppHeader() {
               <SignOutButton />
             </>
           ) : (
-            <Link href="/sign-in" className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold hover:bg-brand-dark">Sign in</Link>
+            <SignInLink className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold hover:bg-brand-dark">Sign in</SignInLink>
           )}
         </div>
       </div>

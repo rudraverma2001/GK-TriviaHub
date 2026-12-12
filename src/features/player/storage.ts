@@ -66,3 +66,14 @@ export function listGuestResults(): { quizId: string; result: StoredGuestResult 
   } catch { /* ignore */ }
   return out.sort((a, b) => (b.result.submitted_at ?? '').localeCompare(a.result.submitted_at ?? ''));
 }
+
+// A guest who taps a Sign in link inside the site leaves a note here. Only a fresh note lets the guest results from this browser
+// move to the account after sign-in. It lives in localStorage so it survives the email-confirmation link opening in a new tab.
+const INTENT = 'guest-signin-intent';
+export const SIGN_IN_WINDOW_HOURS = 3;
+export const markSignInIntent = () => write(local(), INTENT, Date.now());
+export const clearSignInIntent = () => { try { local()?.removeItem(INTENT); } catch { /* ignore */ } };
+export const hasFreshSignInIntent = () => {
+  const at = read<number | null>(local(), INTENT, null);
+  return typeof at === 'number' && Date.now() - at >= 0 && Date.now() - at < SIGN_IN_WINDOW_HOURS * 3_600_000;
+};
