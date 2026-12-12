@@ -65,9 +65,10 @@ button:disabled {
   --calm-shadow-hover: 0 2px 4px rgba(30, 27, 75, 0.05), 0 12px 28px rgba(30, 27, 75, 0.1);
 }
 @keyframes calm-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.calm-fade, .calm-page { animation: calm-fade-up 0.35s var(--calm-ease) both; }
+/* "backwards" (not "both"): after the fade-in ends no transform is left on the element, otherwise position:fixed children (bottom bar, pop-ups, toast) would stick to the page instead of the screen */
+.calm-fade, .calm-page { animation: calm-fade-up 0.35s var(--calm-ease) backwards; }
 .calm-panel { box-shadow: var(--calm-shadow); }
-.calm-card { box-shadow: var(--calm-shadow); transition: transform 0.22s var(--calm-ease), box-shadow 0.22s var(--calm-ease); animation: calm-fade-up 0.45s var(--calm-ease) both; }
+.calm-card { box-shadow: var(--calm-shadow); transition: transform 0.22s var(--calm-ease), box-shadow 0.22s var(--calm-ease); animation: calm-fade-up 0.45s var(--calm-ease) backwards; }
 .calm-card:hover { transform: translateY(-3px); box-shadow: var(--calm-shadow-hover); }
 .calm-grid > .calm-card:nth-child(2) { animation-delay: 0.05s; }
 .calm-grid > .calm-card:nth-child(3) { animation-delay: 0.1s; }
