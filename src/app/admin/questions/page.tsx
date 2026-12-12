@@ -1,3 +1,4 @@
+import { DIFFICULTIES, difficultyChip, difficultyLabel } from '@/lib/difficulty';
 import Link from 'next/link';
 import { AddToQuizButton } from '@/features/questions/AddToQuizButton';
 import { DeleteQuestionButton } from '@/features/questions/DeleteQuestionButton';
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Question bank' };
 
 const PAGE = 20;
-const TABS = [['all', 'All'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['draft', 'Drafts']] as const;
+const TABS: readonly (readonly [string, string])[] = [['all', 'All'], ...DIFFICULTIES.map((d) => [d.value, d.label] as const), ['draft', 'Drafts']];
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 const uuid = (v: string) => (/^[0-9a-f-]{36}$/i.test(v) ? v : '');
 
@@ -62,7 +63,6 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
     const s = p.toString();
     return `/admin/questions${s ? `?${s}` : ''}`;
   };
-  const diff: Record<string, string> = { easy: 'bg-[#dcfce7] text-good', medium: 'bg-[#fef3c7] text-[#92400e]', hard: 'bg-[#fde2e4] text-danger' };
 
   return (
     <div className="flex flex-col gap-5">
@@ -123,7 +123,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
             <li key={r.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
               <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{r.body_text || (r.image_path ? '(Picture question)' : '(No text yet)')}</p>
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                <span className={`rounded-full px-2.5 py-0.5 capitalize ${diff[r.difficulty]}`}>{r.difficulty}</span>
+                <span className={`rounded-full px-2.5 py-0.5 ${difficultyChip(r.difficulty)}`}>{difficultyLabel(r.difficulty)}</span>
                 <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5">{r.type === 'mcq' ? 'Multiple choice' : 'One word'}</span>
                 {r.status === 'draft' && <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[#92400e]">Draft</span>}
                 {r.category && <span className="rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-brand-dark">{r.category.name}</span>}

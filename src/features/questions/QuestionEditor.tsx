@@ -1,5 +1,6 @@
 'use client';
 
+import { DIFFICULTIES } from '@/lib/difficulty';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -191,7 +192,7 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
           <section className={card}>
             <label className={label} htmlFor="q-diff">Difficulty</label>
             <select id="q-diff" value={s.difficulty} onChange={(e) => set('difficulty', e.target.value as EditorInitial['difficulty'])} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]">
-              <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+              {DIFFICULTIES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
             </select>
             <label className={label} htmlFor="q-cat">Category</label>
             <select id="q-cat" value={s.categoryId ?? ''} onChange={(e) => set('categoryId', e.target.value || null)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]">

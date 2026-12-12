@@ -7,7 +7,8 @@ import { Modal } from '@/components/ui/Modal';
 import { blankQuestion } from '@/features/questions/defaults';
 import { cleanupOrphans } from '@/features/questions/images';
 import { SortableList } from '@/components/ui/SortableList';
-import { QuestionEditor } from '@/features/questions/QuestionEditor';
+import { QuestionEditor, type EditorInitial, type Usage } from '@/features/questions/QuestionEditor';
+import { loadQuestionForEditor } from '@/features/questions/load';
 import type { Tag } from '@/features/questions/TagPicker';
 import { formatMarks } from '@/lib/format';
 import { createClient } from '@/lib/supabase/client';
@@ -41,6 +42,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   const [titleDraft, setTitleDraft] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<{ initial: EditorInitial; usage: Usage } | null>(null);
   const [pendingBank, setPendingBank] = useState<BuilderQuestion | null>(null);
   const listEnd = useRef<HTMLDivElement>(null);
 
@@ -85,6 +87,21 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
     changeList((p) => p.map((q) => ({ ...q, marksCorrect: bulk.correct, marksWrong: bulk.wrong })));
   };
 
+  // Edit a question in a pop-up, then refresh just that row (its marks in this quiz stay as they are).
+  async function openEdit(id: string) {
+    setMsg(null);
+    const loaded = await loadQuestionForEditor(createClient(), id);
+    if (!loaded) { setMsg({ ok: false, text: 'Could not load that question.' }); return; }
+    setEditing(loaded);
+  }
+  async function onEdited(id: string) {
+    try {
+      const [fresh] = await fetchBuilderQuestions(createClient(), [id]);
+      if (fresh) setList((p) => p.map((q) => (q.id === id ? { ...fresh, marksCorrect: q.marksCorrect, marksWrong: q.marksWrong, inBank: q.inBank } : q)));
+      setEditing(null);
+      setMsg({ ok: true, text: 'Question updated.' });
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : 'Saved, but the row could not be refreshed. Reload the page.' }); setEditing(null); }
+  }
   async function onNewQuestionSaved(id: string) {
     try {
       const [q] = await fetchBuilderQuestions(createClient(), [id]);
@@ -239,7 +256,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
           <SortableList items={list} getId={(q) => q.id} onMove={move} disabled={locked}
                         renderItem={(q, i, handle) => (
                           <QuestionRow q={q} number={i + 1} total={list.length} locked={locked} handle={handle}
-                                       onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => askRemove(i)} />
+                                       onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => askRemove(i)} onEdit={() => void openEdit(q.id)} />
                         )} />
           <div ref={listEnd} />
 
@@ -302,6 +319,12 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
         <Modal title="Create a new question" onClose={() => setCreating(false)} wide dismissable={false}>
           <QuestionEditor initial={blankQuestion()} categories={categories} tags={tags} defaultNote={defaultNote} usage={[]}
                           embedded={{ onSaved: (id) => void onNewQuestionSaved(id), onCancel: () => setCreating(false) }} />
+        </Modal>
+      )}
+      {editing && (
+        <Modal title="Edit question" onClose={() => setEditing(null)} wide dismissable={false}>
+          <QuestionEditor initial={editing.initial} categories={categories} tags={tags} defaultNote={defaultNote} usage={editing.usage}
+                          embedded={{ onSaved: (id) => void onEdited(id), onCancel: () => setEditing(null) }} />
         </Modal>
       )}
       {pendingBank && <AddToBankDialog question={pendingBank} quizTitle={d.title} onChoose={(v) => void chooseBank(v)}

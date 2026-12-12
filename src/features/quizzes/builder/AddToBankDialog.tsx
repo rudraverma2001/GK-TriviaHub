@@ -1,5 +1,6 @@
 'use client';
 
+import { difficultyLabel } from '@/lib/difficulty';
 import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import type { BuilderQuestion } from './model';
@@ -20,7 +21,7 @@ export function AddToBankDialog({ question, quizTitle, onChoose, onCancel }: {
       <div className="mt-4 rounded-xl border border-line bg-white p-3.5">
         <p className="whitespace-pre-wrap break-words text-[15px] font-medium">{question.bodyText}</p>
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-          <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5 capitalize">{question.difficulty}</span>
+          <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5">{difficultyLabel(question.difficulty)}</span>
           {question.category && <span className="rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-brand-dark">{question.category}</span>}
           <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5">{question.type === 'mcq' ? 'Multiple choice' : 'One word'}</span>
         </div>

@@ -1,3 +1,4 @@
+import type { Difficulty } from '@/lib/difficulty';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { RichNode } from '@/features/quizzes/types';
 
@@ -6,7 +7,7 @@ export type BuilderQuestion = {
   id: string;
   type: 'mcq' | 'one_word';
   bodyText: string;
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: Difficulty;
   category: string | null;
   inBank: boolean;
   options: string[];

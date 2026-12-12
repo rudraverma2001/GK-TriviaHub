@@ -1,16 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import type { SortableHandle } from '@/components/ui/SortableList';
+import { difficultyChip, difficultyLabel } from '@/lib/difficulty';
 import { QuestionBody } from './QuestionBody';
 import { parseMarks, type BuilderQuestion } from './model';
-
-export const DIFF: Record<string, string> = { easy: 'bg-[#dcfce7] text-good', medium: 'bg-[#fef3c7] text-[#92400e]', hard: 'bg-[#fde2e4] text-danger' };
 
 type Props = {
   q: BuilderQuestion; number: number; total: number; locked: boolean;
   onMarks: (field: 'marksCorrect' | 'marksWrong', value: string) => void;
   onMove: (to: number) => void; onRemove: () => void;
+  onEdit: () => void;
   handle: SortableHandle;
 };
 
@@ -26,7 +25,7 @@ function MarksInput({ label, prefix, value, disabled, onChange }: { label: strin
   );
 }
 
-export function QuestionRow({ q, number, total, locked, onMarks, onMove, onRemove, handle }: Props) {
+export function QuestionRow({ q, number, total, locked, onMarks, onMove, onRemove, onEdit, handle }: Props) {
   const move = 'flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white text-sm disabled:opacity-30';
   return (
     <article className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 ${handle.dragging ? 'border-brand' : 'border-line'}`}>
@@ -34,9 +33,9 @@ export function QuestionRow({ q, number, total, locked, onMarks, onMove, onRemov
         {!locked && handle.node}
         <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-night font-display text-sm font-bold text-white">{number}</span>
         <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5 text-xs font-semibold">{q.type === 'mcq' ? 'MCQ' : 'One word'}</span>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${DIFF[q.difficulty]}`}>{q.difficulty}</span>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${difficultyChip(q.difficulty)}`}>{difficultyLabel(q.difficulty)}</span>
         <span className="text-xs font-medium text-muted">{q.inBank ? 'From question bank' : 'Only in this quiz'}</span>
-        <Link href={`/admin/questions/${q.id}`} target="_blank" className="text-sm font-semibold text-brand hover:underline">{q.inBank ? 'Open in bank' : 'Open question'}</Link>
+        <button type="button" onClick={onEdit} className="text-sm font-semibold text-brand hover:underline">Edit question</button>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <MarksInput label={`Marks for correct, question ${number}`} prefix="Correct +" value={q.marksCorrect} disabled={locked} onChange={(v) => onMarks('marksCorrect', v)} />
           <MarksInput label={`Marks deducted for wrong, question ${number}`} prefix="Wrong −" value={q.marksWrong} disabled={locked} onChange={(v) => onMarks('marksWrong', v)} />

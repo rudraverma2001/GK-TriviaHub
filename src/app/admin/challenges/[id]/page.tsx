@@ -1,3 +1,4 @@
+import { difficultyLabel } from '@/lib/difficulty';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RichContent } from '@/components/rich/RichContent';
@@ -50,7 +51,7 @@ export default async function ChallengeDetailPage({ params }: { params: Promise<
 
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
         <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-          <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5 capitalize">{question.difficulty}</span>
+          <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5">{difficultyLabel(question.difficulty)}</span>
           {question.category && <span className="rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-brand-dark">{question.category.name}</span>}
           {c.status !== 'open' && <span className={`rounded-full px-2.5 py-0.5 ${DECISION[c.status as 'accepted' | 'rejected'].chip}`}>{DECISION[c.status as 'accepted' | 'rejected'].label}</span>}
         </div>

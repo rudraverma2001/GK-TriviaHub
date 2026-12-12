@@ -1,4 +1,5 @@
 // Plain (non-client) module so server pages can call blankQuestion() directly.
+import type { Difficulty } from '@/lib/difficulty';
 import type { RichNode } from '@/features/quizzes/types';
 
 export type EditorInitial = {
@@ -6,7 +7,7 @@ export type EditorInitial = {
   type: 'mcq' | 'one_word';
   body: RichNode | null; bodyText: string; imagePath: string | null;
   options: string[]; correctOption: number | null; accepted: string[];
-  difficulty: 'easy' | 'medium' | 'hard'; categoryId: string | null; tagIds: string[];
+  difficulty: Difficulty; categoryId: string | null; tagIds: string[];
   explanation: RichNode | null; timeSensitive: boolean; note: string;
   status: 'draft' | 'saved';
 };

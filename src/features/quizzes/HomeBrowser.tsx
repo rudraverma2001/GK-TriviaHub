@@ -62,7 +62,7 @@ export function HomeBrowser({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-display text-3xl font-bold sm:text-4xl">Released quizzes</h1>
+          <h1 className="font-display text-3xl font-bold sm:text-4xl">Available quizzes</h1>
           <p className="text-base text-muted">Choose a collection, then pick a quiz and begin whenever you&apos;re ready.</p>
         </div>
         <label className="flex h-11 w-full min-w-[240px] items-center gap-2.5 rounded-[10px] border border-line-strong bg-white px-3.5 sm:w-auto sm:min-w-[280px]">

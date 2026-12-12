@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { SortableList } from '@/components/ui/SortableList';
 import { createClient } from '@/lib/supabase/client';
 import { formatMarks } from '@/lib/format';
-import { DIFF } from './QuestionRow';
+import { difficultyChip, difficultyLabel } from '@/lib/difficulty';
 import { QuestionBody } from './QuestionBody';
 import { moveItem, totalMarks, type BuilderQuestion, type QuizStatus } from './model';
 
@@ -94,7 +94,7 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
                             <span aria-hidden className="flex size-7 flex-none items-center justify-center rounded-full bg-night font-display text-xs font-bold text-white">{i + 1}</span>
                             <p className="min-w-0 flex-1 truncate text-sm font-medium" title={q.bodyText}>{q.bodyText}</p>
                             {ans && <span title={ans} className="hidden max-w-[180px] flex-none truncate rounded-md border border-good bg-[#f0fdf4] px-2 py-0.5 text-xs font-semibold text-good md:inline">{ans}</span>}
-                            <span className={`${chip} hidden capitalize sm:inline ${DIFF[q.difficulty]}`}>{q.difficulty}</span>
+                            <span className={`${chip} hidden sm:inline ${difficultyChip(q.difficulty)}`}>{difficultyLabel(q.difficulty)}</span>
                             <span className={`${chip} hidden bg-[#ecebf3] lg:inline`}>{q.type === 'mcq' ? 'MCQ' : 'One word'}</span>
                             <span className="flex-none text-xs font-semibold text-muted">+{formatMarks(Number(q.marksCorrect))}{Number(q.marksWrong) > 0 ? ` / −${formatMarks(Number(q.marksWrong))}` : ''}</span>
                             <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} details of question ${i + 1}`} onClick={() => toggle(q.id)}

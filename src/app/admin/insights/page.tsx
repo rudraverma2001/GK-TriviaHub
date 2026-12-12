@@ -1,6 +1,8 @@
+import { difficultyLabel } from '@/lib/difficulty';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { formatDate } from '@/lib/format';
+import { StorageMeter, type Usage } from '@/features/admin/StorageMeter';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Insights' };
@@ -24,7 +26,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 
 export default async function InsightsPage() {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('get_insights');
+  const [{ data, error }, usageRes] = await Promise.all([supabase.rpc('get_insights'), supabase.rpc('get_storage_usage')]);
   if (error || !data) return <p role="alert" className="rounded-xl bg-[#fde2e4] p-3 text-sm text-danger">{error?.message ?? 'Could not load insights.'}</p>;
   const { totals, quizzes, questions } = data as Insights;
   const hardest = questions.slice(0, 10);
@@ -46,6 +48,10 @@ export default async function InsightsPage() {
         <Stat label="Attempts (guests)" value={totals.guest_attempts} />
         <Stat label={`Average rating (${totals.feedback_count})`} value={dash(totals.avg_rating, ' / 5')} />
       </div>
+
+      {usageRes.data ? <StorageMeter usage={usageRes.data as Usage} /> : (
+        <p className="rounded-xl bg-[#fde2e4] p-3 text-sm text-danger">Could not read the storage used. Run the latest SQL file, then reload.</p>
+      )}
 
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-xl font-semibold">Quizzes</h2>
@@ -93,7 +99,7 @@ function QuestionTable({ title, note, rows, th, td }: { title: string; note: str
               <tr key={q.id} className="border-b border-line last:border-0">
                 <td className={td}>
                   <Link href={`/admin/questions/${q.id}`} className="whitespace-pre-wrap break-words font-semibold text-brand hover:underline">{q.body_text}</Link>
-                  <p className="text-xs capitalize text-muted">{q.difficulty}</p>
+                  <p className="text-xs text-muted">{difficultyLabel(q.difficulty)}</p>
                 </td>
                 <td className={td}>{q.percent_correct}%</td>
                 <td className={td}>{q.answered}</td>
