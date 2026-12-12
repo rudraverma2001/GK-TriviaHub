@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { blankQuestion } from '@/features/questions/defaults';
 import { cleanupOrphans } from '@/features/questions/images';
@@ -45,6 +45,22 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   const [editing, setEditing] = useState<{ initial: EditorInitial; usage: Usage } | null>(null);
   const [pendingBank, setPendingBank] = useState<BuilderQuestion | null>(null);
   const listEnd = useRef<HTMLDivElement>(null);
+  const addWrap = useRef<HTMLDivElement>(null);
+  const addMenu = useRef<HTMLDivElement>(null);
+  const [menuUp, setMenuUp] = useState(false);
+
+  // Opens the "Add question" menu on whichever side has room; if neither side fits, scrolls the page so it is fully visible.
+  useLayoutEffect(() => {
+    if (!menu || !addWrap.current || !addMenu.current) return;
+    const btn = addWrap.current.getBoundingClientRect();
+    const need = addMenu.current.offsetHeight + 12;
+    const below = window.innerHeight - btn.bottom;
+    const above = btn.top;
+    const up = need > below && above > below;
+    setMenuUp(up);
+    const room = up ? above : below;
+    if (need > room) window.scrollBy({ top: up ? -(need - room) : need - room, behavior: 'smooth' });
+  }, [menu]);
 
   const locked = initial.status !== 'draft';
   const touch = () => { setDirty(true); setMsg(null); };
@@ -262,11 +278,11 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
 
           {!locked && (
             <>
-              <div className="relative">
+              <div ref={addWrap} className="relative">
                 <button type="button" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}
                         className="h-11 rounded-[10px] bg-night px-5 text-sm font-semibold text-white">+ Add question</button>
                 {menu && (
-                  <div role="menu" className="absolute left-0 top-12 z-20 flex w-72 flex-col rounded-xl border border-line bg-white p-1.5 shadow-lg">
+                  <div ref={addMenu} role="menu" className={`absolute left-0 z-20 ${menuUp ? 'bottom-12' : 'top-12'} flex w-72 flex-col rounded-xl border border-line bg-white p-1.5 shadow-lg`}>
                     <button type="button" role="menuitem" onClick={() => { setMenu(false); setCreating(true); }} className="flex flex-col rounded-lg p-3 text-left hover:bg-cream">
                       <span className="text-sm font-semibold">Create new question</span><span className="text-xs text-muted">Write one from scratch, right here</span>
                     </button>
