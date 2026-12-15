@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { formatMarks } from '@/lib/format';
 import { difficultyChip, difficultyLabel } from '@/lib/difficulty';
 import { QuestionBody } from './QuestionBody';
+import { QuizSummary } from './QuizSummary';
 import { moveItem, totalMarks, type BuilderQuestion, type QuizStatus } from './model';
 
 /** The correct answer as one short piece of text for the compact row. */
@@ -22,7 +23,7 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
 }) {
   const router = useRouter();
   const [list, setList] = useState(questions);
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState(true);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -75,6 +76,8 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
           )}
         </div>
       </div>
+
+      <QuizSummary questions={list} />
 
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`rounded-xl p-3 text-sm font-medium ${msg.ok ? 'bg-[#dcfce7] text-good' : 'bg-[#fde2e4] text-danger'}`}>{msg.text}</p>}
       {changed && <p className="rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-sm">The new order is not saved yet. Press <strong>Save order</strong> to keep it.</p>}

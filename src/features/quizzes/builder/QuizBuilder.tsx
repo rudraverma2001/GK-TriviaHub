@@ -15,6 +15,7 @@ import { createClient } from '@/lib/supabase/client';
 import { QuizStatusActions } from '../QuizStatusActions';
 import { AddToBankDialog } from './AddToBankDialog';
 import { DEFAULT_MARKS, fetchBuilderQuestions, moveItem, parseMarks, totalMarks, validateQuiz, type BuilderQuestion, type QuizStatus } from './model';
+import { QuizSummary } from './QuizSummary';
 import { QuestionRow } from './QuestionRow';
 
 export type BuilderInitial = {
@@ -269,6 +270,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
               No questions yet.{!locked && ' Create a new one, or add from the question bank.'}
             </div>
           )}
+          <QuizSummary questions={list} stickyOnDesktop />
           <SortableList items={list} getId={(q) => q.id} onMove={move} disabled={locked}
                         renderItem={(q, i, handle) => (
                           <QuestionRow q={q} number={i + 1} total={list.length} locked={locked} handle={handle}
