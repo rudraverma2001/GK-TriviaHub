@@ -18,7 +18,7 @@ export function summarize(questions: Pick<BuilderQuestion, 'difficulty' | 'categ
 }
 
 /** Counts bar for the builder and the preview. On a phone it is one line that opens; on a desktop it is always open. */
-export function QuizSummary({ questions, stickyOnDesktop = false }: { questions: BuilderQuestion[]; stickyOnDesktop?: boolean }) {
+export function QuizSummary({ questions }: { questions: BuilderQuestion[] }) {
   const [open, setOpen] = useState(false);
   const { levels, categories } = summarize(questions);
   const n = questions.length;
@@ -26,7 +26,7 @@ export function QuizSummary({ questions, stickyOnDesktop = false }: { questions:
   const body = open ? 'flex' : 'hidden lg:flex';
   return (
     <section aria-label="Question counts"
-             className={`rounded-2xl border border-line bg-white p-4 ${stickyOnDesktop ? 'lg:sticky lg:top-3 lg:z-20 lg:shadow-sm' : ''}`}>
+             className="rounded-2xl border border-line bg-white p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold">{n} question{n === 1 ? '' : 's'} in this quiz</p>

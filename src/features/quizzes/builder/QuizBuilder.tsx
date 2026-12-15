@@ -270,7 +270,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
               No questions yet.{!locked && ' Create a new one, or add from the question bank.'}
             </div>
           )}
-          <QuizSummary questions={list} stickyOnDesktop />
+          <QuizSummary questions={list} />
           <SortableList items={list} getId={(q) => q.id} onMove={move} disabled={locked}
                         renderItem={(q, i, handle) => (
                           <QuestionRow q={q} number={i + 1} total={list.length} locked={locked} handle={handle}
