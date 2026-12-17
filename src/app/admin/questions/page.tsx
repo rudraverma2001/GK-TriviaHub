@@ -41,17 +41,20 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
     .select(`id, type, body_text, difficulty, status, image_path, updated_at, category:categories(name),
              question_tags(tags(name)), quiz_questions(count)${tag ? ', tag_filter:question_tags!inner(tag_id)' : ''}`, { count: 'exact' })
     .eq('in_bank', true).order('updated_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
-  if (tab === 'draft') query = query.eq('status', 'draft'); else if (tab !== 'all') query = query.eq('difficulty', tab);
+  // Drafts live only under their own tab: All and the difficulty tabs list finished questions.
+  if (tab === 'draft') query = query.eq('status', 'draft'); else { query = query.eq('status', 'saved'); if (tab !== 'all') query = query.eq('difficulty', tab); }
   if (q) query = query.ilike('body_text', `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
   if (cat) query = query.eq('category_id', cat);
   if (type) query = query.eq('type', type);
   if (tag) query = query.eq('tag_filter.tag_id', tag);
 
-  const [res, cats, tags] = await Promise.all([
+  const [res, cats, tags, draftCount] = await Promise.all([
     query,
     supabase.from('categories').select('id, name').order('name'),
     supabase.from('tags').select('id, name').order('name'),
+    supabase.from('questions').select('id', { count: 'exact', head: true }).eq('in_bank', true).eq('status', 'draft'),
   ]);
+  const drafts = draftCount.count ?? 0;
   const rows = (res.data ?? []) as unknown as Row[];
   const total = res.count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
@@ -69,7 +72,10 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold sm:text-[32px]">Question bank</h1>
-          <p className="text-sm text-muted">{total} question{total === 1 ? '' : 's'}</p>
+          <p className="text-sm text-muted">
+            {total} {tab === 'draft' ? 'draft' : 'question'}{total === 1 ? '' : 's'}
+            {tab !== 'draft' && drafts > 0 && <> · <Link href={href({ tab: 'draft', page: '1' })} className="font-semibold text-brand hover:underline">{drafts} draft{drafts === 1 ? '' : 's'} not counted</Link></>}
+          </p>
         </div>
         {pick
           ? <Link href={`/admin/quizzes/${pick.id}`} className="inline-flex h-11 items-center rounded-[10px] bg-brand px-6 text-[15px] font-bold text-white hover:bg-brand-dark">Done ({pick.ids.size} in quiz)</Link>

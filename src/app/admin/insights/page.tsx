@@ -28,7 +28,9 @@ export default async function InsightsPage() {
   const supabase = await createClient();
   const [{ data, error }, usageRes] = await Promise.all([supabase.rpc('get_insights'), supabase.rpc('get_storage_usage')]);
   if (error || !data) return <p role="alert" className="rounded-xl bg-[#fde2e4] p-3 text-sm text-danger">{error?.message ?? 'Could not load insights.'}</p>;
-  const { totals, quizzes, questions } = data as Insights;
+  const { totals, questions } = data as Insights;
+  // Drafts have no attempts or ratings yet, so they stay out of this page.
+  const quizzes = (data as Insights).quizzes.filter((q) => q.status !== 'draft');
   const hardest = questions.slice(0, 10);
   const easiest = [...questions].reverse().filter((q) => !hardest.includes(q)).slice(0, 5);
 
@@ -64,7 +66,7 @@ export default async function InsightsPage() {
                 <tr key={q.id} className="border-b border-line last:border-0">
                   <td className={td}>
                     <Link href={`/admin/quizzes/${q.id}`} className="break-words font-semibold text-brand hover:underline">{q.title}</Link>
-                    <p className="text-xs text-muted">{q.status === 'released' ? 'Released' : 'Draft'} · created {formatDate(q.created_at)}</p>
+                    <p className="text-xs text-muted">{q.status === 'released' ? 'Released' : 'Archived'} · created {formatDate(q.created_at)}</p>
                   </td>
                   <td className={td}>{q.signed_in_attempts}</td>
                   <td className={td}>{q.guest_attempts}</td>
