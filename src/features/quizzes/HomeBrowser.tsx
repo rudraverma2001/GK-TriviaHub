@@ -139,7 +139,7 @@ export function HomeBrowser({
                       Resume
                     </Link>
                   ) : (!r || canReattempt) && (
-                    <Link href={`/quiz/${q.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
+                    <Link prefetch={false} href={`/quiz/${q.id}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark">
                       {r ? 'Reattempt' : 'Start'}
                     </Link>
                   )}

@@ -71,7 +71,7 @@ export default async function AdminChallengesPage({ searchParams }: { searchPara
                 {kinds.map((k) => <span key={k} className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold">{k}</span>)}
                 {r.status !== 'open' && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DECISION[r.status].chip}`}>{DECISION[r.status].label}</span>}
               </div>
-              <Link href={`/admin/challenges/${r.id}`} className="mt-1 inline-flex h-9 w-fit items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">{r.status === 'open' ? 'Review' : 'View'}</Link>
+              <Link prefetch={false} href={`/admin/challenges/${r.id}`} className="mt-1 inline-flex h-9 w-fit items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">{r.status === 'open' ? 'Review' : 'View'}</Link>
             </li>
           );
         })}

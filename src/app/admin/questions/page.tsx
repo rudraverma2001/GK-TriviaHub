@@ -143,7 +143,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
                     : <span className="inline-flex h-9 items-center text-sm text-muted">Draft: finish it first to add it</span>
                 ) : (
                   <>
-                    <Link href={`/admin/questions/${r.id}`} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">Edit</Link>
+                    <Link prefetch={false} href={`/admin/questions/${r.id}`} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">Edit</Link>
                     <DeleteQuestionButton id={r.id} used={used} />
                   </>
                 )}

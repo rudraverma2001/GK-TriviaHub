@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { after } from 'next/server';
 import { cleanupOrphans } from '@/features/questions/images';
 import { QuizStatusActions } from '@/features/quizzes/QuizStatusActions';
 import type { QuizStatus } from '@/features/quizzes/builder/model';
@@ -20,7 +21,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
   const { tab } = await searchParams;
   const active = TABS.find((t) => t.key === tab)?.key ?? 'released';
   const supabase = await createClient();
-  await cleanupOrphans(supabase); // forgotten "only in this quiz" questions and their pictures
+  after(() => cleanupOrphans(supabase)); // forgotten "only in this quiz" questions and their pictures: tidied after the page is sent, so it never slows the page
 
   const [rows, counts] = await Promise.all([
     supabase.from('quizzes').select('id, title, status, duration_minutes, created_at, released_at, collection:collections(name), quiz_questions(count)')
@@ -64,7 +65,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
           const questions = r.quiz_questions[0]?.count ?? 0;
           return (
             <li key={r.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
-              <Link href={`/admin/quizzes/${r.id}`} className="break-words font-display text-lg font-semibold text-ink hover:text-brand hover:underline">{r.title}</Link>
+              <Link prefetch={false} href={`/admin/quizzes/${r.id}`} className="break-words font-display text-lg font-semibold text-ink hover:text-brand hover:underline">{r.title}</Link>
               <p className="text-sm text-muted">
                 {questions} question{questions === 1 ? '' : 's'} · {r.duration_minutes} min
                 {r.collection && ` · ${r.collection.name}`}
@@ -72,7 +73,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
                 {r.status !== 'draft' && ` · ${results} result${results === 1 ? '' : 's'}${s?.guest_attempts ? `, ${s.guest_attempts} guest` : ''}`}
               </p>
               <div className="flex flex-wrap items-start gap-2">
-                <Link href={`/admin/quizzes/${r.id}`} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">{r.status === 'draft' ? 'Edit' : 'Open'}</Link>
+                <Link prefetch={false} href={`/admin/quizzes/${r.id}`} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-cream">{r.status === 'draft' ? 'Edit' : 'Open'}</Link>
                 <QuizStatusActions id={r.id} title={r.title} status={r.status} attempts={results} />
               </div>
             </li>

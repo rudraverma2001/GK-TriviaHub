@@ -65,7 +65,7 @@ export default async function InsightsPage() {
               {quizzes.map((q) => (
                 <tr key={q.id} className="border-b border-line last:border-0">
                   <td className={td}>
-                    <Link href={`/admin/quizzes/${q.id}`} className="break-words font-semibold text-brand hover:underline">{q.title}</Link>
+                    <Link prefetch={false} href={`/admin/quizzes/${q.id}`} className="break-words font-semibold text-brand hover:underline">{q.title}</Link>
                     <p className="text-xs text-muted">{q.status === 'released' ? 'Released' : 'Archived'} · created {formatDate(q.created_at)}</p>
                   </td>
                   <td className={td}>{q.signed_in_attempts}</td>
@@ -100,7 +100,7 @@ function QuestionTable({ title, note, rows, th, td }: { title: string; note: str
             {rows.map((q) => (
               <tr key={q.id} className="border-b border-line last:border-0">
                 <td className={td}>
-                  <Link href={`/admin/questions/${q.id}`} className="whitespace-pre-wrap break-words font-semibold text-brand hover:underline">{q.body_text}</Link>
+                  <Link prefetch={false} href={`/admin/questions/${q.id}`} className="whitespace-pre-wrap break-words font-semibold text-brand hover:underline">{q.body_text}</Link>
                   <p className="text-xs text-muted">{difficultyLabel(q.difficulty)}</p>
                 </td>
                 <td className={td}>{q.percent_correct}%</td>

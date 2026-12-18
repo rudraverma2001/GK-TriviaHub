@@ -98,3 +98,8 @@ button:active:not(:disabled) { transform: scale(0.99); }
   }
   button { min-width: 2.5rem; }
 }
+
+/* Loading bar at the top while the next page is on its way */
+.nav-progress { position: fixed; left: 0; top: 0; z-index: 200; height: 3px; width: 100%; background: var(--color-gold); transform-origin: left; animation: nav-progress 12s cubic-bezier(0.1, 0.6, 0.2, 1) forwards; pointer-events: none; }
+@keyframes nav-progress { from { transform: scaleX(0.04); } to { transform: scaleX(0.92); } }
+@media (prefers-reduced-motion: reduce) { .nav-progress { animation: none; transform: scaleX(0.6); } }

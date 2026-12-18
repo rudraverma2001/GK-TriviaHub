@@ -10,8 +10,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const supabase = await createClient();
   const { data: auth } = await getAuthUser(supabase);
   if (!auth.user) redirect('/sign-in');
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', auth.user.id).single();
+  // The role check and the inbox counts are asked at the same time (the database also refuses non-admins on its own).
+  const [{ data: profile }, inbox] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', auth.user.id).single(),
+    getAdminInbox(supabase),
+  ]);
   if (profile?.role !== 'admin') redirect('/');
-  const inbox = await getAdminInbox(supabase);
   return <AdminShell openChallenges={inbox.openChallenges} unreadFeedback={inbox.unreadFeedback}>{children}</AdminShell>;
 }
