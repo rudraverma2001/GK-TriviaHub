@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { cleanupOrphans } from '@/features/questions/images';
 import { createClient } from '@/lib/supabase/client';
-import { DEFAULT_POINTS, LIFELINES, formatPoints, type Lifeline } from './types';
+import { CHECKPOINTS, DEFAULT_POINTS, LIFELINES, LIVE_QUESTIONS, formatPoints, type Lifeline } from './types';
 
 const btn = 'inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-white px-4 text-sm font-semibold disabled:opacity-50';
 
@@ -17,7 +17,7 @@ export function SetActions({ id, title, count }: { id: string; title: string; co
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [setup, setSetup] = useState(false);
-  const ready = count === 10;
+  const ready = count === LIVE_QUESTIONS;
 
   async function run(fn: () => PromiseLike<{ error: { message: string } | null }>, after?: () => void) {
     setBusy(true); setMsg(null);
@@ -33,7 +33,7 @@ export function SetActions({ id, title, count }: { id: string; title: string; co
       <button type="button" disabled={busy} className={btn}
               onClick={() => void run(() => createClient().rpc('duplicate_live_set', { p_id: id }))}>Duplicate</button>
       <button type="button" disabled={busy} className={`${btn} text-danger`} onClick={() => setConfirmDelete(true)}>Delete</button>
-      <button type="button" disabled={!ready || busy} title={ready ? undefined : 'A set needs 10 questions first'} onClick={() => setSetup(true)}
+      <button type="button" disabled={!ready || busy} title={ready ? undefined : `A set needs ${LIVE_QUESTIONS} questions first`} onClick={() => setSetup(true)}
               className="inline-flex h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">Create room</button>
       {msg && <p role="alert" className="w-full text-sm text-danger">{msg}</p>}
 
@@ -81,7 +81,7 @@ function CreateRoom({ setId, title, onClose }: { setId: string; title: string; o
         <div className="grid grid-cols-2 gap-x-4 gap-y-2">
           {pts.map((p, i) => (
             <label key={i} className="flex items-center gap-2 text-sm font-semibold">
-              <span className="w-6 text-muted">{i + 1}{i === 1 || i === 4 ? '⚑' : ''}</span>
+              <span className="w-6 text-muted">{i + 1}{(CHECKPOINTS as readonly number[]).includes(i + 1) ? '⚑' : ''}</span>
               <input inputMode="numeric" value={p} onChange={(e) => setPts((a) => a.map((x, j) => (j === i ? e.target.value : x)))} aria-label={`Points for question ${i + 1}`}
                      className="h-10 w-full min-w-0 rounded-lg border border-line-strong px-2 font-normal" />
               <span className="hidden w-16 shrink-0 text-xs font-normal text-muted sm:block">{Number(p) > 0 ? formatPoints(Number(p)) : ''}</span>

@@ -1,5 +1,6 @@
 'use client';
 
+import { LIVE_QUESTIONS } from '@/features/live/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -28,9 +29,9 @@ type Message = { ok: boolean; text: string };
 const STATUS_STYLE: Record<QuizStatus, string> = { draft: 'bg-[#fef3c7] text-[#92400e]', released: 'bg-[#dcfce7] text-good', archived: 'bg-[#ecebf3] text-[#3b3a55]' };
 const input = 'h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px] disabled:bg-[#f1f0f6]';
 
-const LIVE_MAX = 10;
+const LIVE_MAX = LIVE_QUESTIONS;
 
-/** `live` turns the builder into the editor for a live-room question set: exactly 10 multiple-choice questions, no timer, marks or release. */
+/** `live` turns the builder into the editor for a live-room question set: exactly 12 multiple-choice questions, no timer, marks or release. */
 export function QuizBuilder({ initial, categories, collections, tags, defaultNote, live = false }: {
   initial: BuilderInitial; categories: Opt[]; collections: Opt[]; tags: Tag[]; defaultNote: string; live?: boolean;
 }) {
@@ -242,7 +243,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
             <section aria-label="Set details" className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 sm:p-5">
               <div className={stat}>Questions<span className="font-display text-2xl text-ink">{list.length} <span className="text-base text-muted">of {LIVE_MAX}</span></span></div>
               <p className="min-w-[220px] flex-1 text-sm text-muted">
-                A set needs exactly {LIVE_MAX} multiple-choice questions, in the order they will be asked. Questions 1–2 are stage 1, 3–5 stage 2, 6–10 stage 3.
+                A set needs exactly {LIVE_MAX} multiple-choice questions, in the order they will be asked. Questions 1–2 are stage 1, 3–7 stage 2, 8–12 stage 3.
                 {list.length < LIVE_MAX && ` ${LIVE_MAX - list.length} more to go.`}
               </p>
             </section>
@@ -301,7 +302,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
             <>
               <div ref={addWrap} className="relative">
                 <button type="button" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)} disabled={full}
-                        className="h-11 disabled:opacity-50 rounded-[10px] bg-night px-5 text-sm font-semibold text-white">{full ? 'Set is full (10)' : '+ Add question'}</button>
+                        className="h-11 disabled:opacity-50 rounded-[10px] bg-night px-5 text-sm font-semibold text-white">{full ? `Set is full (${LIVE_MAX})` : '+ Add question'}</button>
                 {menu && (
                   <div ref={addMenu} role="menu" className={`absolute left-0 z-20 ${menuUp ? 'bottom-12' : 'top-12'} flex w-72 flex-col rounded-xl border border-line bg-white p-1.5 shadow-lg`}>
                     <button type="button" role="menuitem" onClick={() => { setMenu(false); setCreating(true); }} className="flex flex-col rounded-lg p-3 text-left hover:bg-cream">

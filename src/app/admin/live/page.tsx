@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { after } from 'next/server';
 import { SetActions } from '@/features/live/SetActions';
+import { LIVE_QUESTIONS } from '@/features/live/types';
 import { formatDate } from '@/lib/format';
 import { createClient } from '@/lib/supabase/server';
 
@@ -44,14 +45,14 @@ export default async function LivePage() {
       <section aria-labelledby="sets-h" className="flex flex-col gap-3">
         <h2 id="sets-h" className="font-display text-xl font-bold">Question sets</h2>
         {setList.length === 0
-          ? <p className="rounded-2xl border border-dashed border-[#9c9ab8] bg-white p-6 text-center text-muted">No saved sets. A set is 10 multiple-choice questions.</p>
+          ? <p className="rounded-2xl border border-dashed border-[#9c9ab8] bg-white p-6 text-center text-muted">No saved sets. A set is {LIVE_QUESTIONS} multiple-choice questions.</p>
           : setList.map((s) => {
             const n = s.quiz_questions[0]?.count ?? 0;
             return (
               <div key={s.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="min-w-0 flex-1 break-words font-semibold">{s.title}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${n === 10 ? 'bg-[#dcfce7] text-good' : 'bg-[#fef3c7] text-[#92400e]'}`}>{n === 10 ? 'Saved · 10' : `Draft · ${n} of 10`}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${n === LIVE_QUESTIONS ? 'bg-[#dcfce7] text-good' : 'bg-[#fef3c7] text-[#92400e]'}`}>{n === LIVE_QUESTIONS ? `Saved · ${n}` : `Draft · ${n} of ${LIVE_QUESTIONS}`}</span>
                   <span className="text-xs text-muted">{formatDate(s.created_at)}</span>
                 </div>
                 <SetActions id={s.id} title={s.title} count={n} />

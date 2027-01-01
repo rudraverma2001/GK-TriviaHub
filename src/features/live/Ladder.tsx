@@ -1,6 +1,6 @@
 import { CHECKPOINTS, formatPoints } from './types';
 
-/** The points ladder: question 10 at the top, question 1 at the bottom. `dark` is for the contestant's stage. */
+/** The points ladder: the last question at the top, question 1 at the bottom. `dark` is for the contestant's stage. */
 export function Ladder({ points, current, cleared, dark = false }: { points: number[]; current: number; cleared: number; dark?: boolean }) {
   const rows = points.map((p, i) => ({ n: i + 1, p })).reverse();
   return (

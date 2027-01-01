@@ -91,14 +91,14 @@ export function HostConsole({ roomId }: { roomId: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           {ph === 'ended' ? (
             <section className="rounded-2xl border border-line bg-white p-6 text-center">
-              <p className="text-muted">{s.outcome === 'won' ? 'The contestant cleared all 10 questions' : s.outcome === 'quit' ? 'The contestant quit' : s.outcome === 'timeout' ? 'The contestant ran out of time' : 'The contestant got one wrong'}</p>
+              <p className="text-muted">{s.outcome === 'won' ? 'The contestant cleared all 12 questions' : s.outcome === 'quit' ? 'The contestant quit' : s.outcome === 'timeout' ? 'The contestant ran out of time' : 'The contestant got one wrong'}</p>
               <p className="mt-2 font-display text-3xl font-bold">{formatPoints(s.final_points ?? 0)}</p>
             </section>
           ) : (
             <section aria-label="Current question" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:p-5">
               <p className="text-sm font-semibold text-muted">Question {s.index} of {s.total} · {formatPoints(s.points[s.index - 1])}</p>
               {/* the quiz master sees what the contestant sees: empty bars until the question / options are shown */}
-              {timed && ph !== 'lobby' && ph !== 'blank' && ph !== 'revealed' && <TimerRing remainingMs={remaining!} limitMs={s.limit_ms!} />}
+              {timed && ph !== 'lobby' && ph !== 'revealed' && <TimerRing remainingMs={remaining!} limitMs={s.limit_ms!} />}
               <div className="min-h-[88px] rounded-xl bg-cream p-4">{q && <RichContent doc={q.body} />}</div>
               <ol className="grid gap-2 md:grid-cols-2">
                 {!q?.options && [0, 1, 2, 3].map((i) => <li key={i} aria-hidden className="min-h-[52px] rounded-xl border-2 border-line bg-white/60" />)}
