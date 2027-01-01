@@ -10,7 +10,7 @@ export type LiveState = {
   limit_ms: number | null; remaining_ms: number | null; running: boolean;
   /** The clock starts this many ms from now (the short breather after 50:50 or a hint). */
   delay_ms: number;
-  quit_requested: boolean; banked: number; current: number;
+  quit_requested: boolean; quit_confirmed: boolean; quit_prompt: boolean; banked: number; current: number;
   outcome: 'won' | 'out' | 'timeout' | 'quit' | null; final_points: number | null;
   contestant_name: string | null; contestant_joined: boolean;
   lifelines: Lifeline[]; lifelines_used: Lifeline[]; lifeline_request: Lifeline | null; lifeline_active: Lifeline | null;

@@ -34,14 +34,16 @@ export function LivePlay({ code }: { code: string }) {
   const pick = (i: number) => act(() => supabase.rpc('live_pick', { p_code: code, p_option: i }));
   const ask = (kind: string) => act(() => supabase.rpc('live_request_lifeline', { p_code: code, p_kind: kind }));
   const quit = (on: boolean) => act(() => supabase.rpc('live_request_quit', { p_code: code, p_on: on }));
+  // Opening the pop-up in the last 5 seconds holds the clock; "Keep playing" releases it.
+  const promptQuit = (open: boolean) => { setConfirmQuit(open); void act(() => supabase.rpc('live_quit_prompt', { p_code: code, p_open: open })); };
 
   const ended = s.phase === 'ended';
   const inGame = ['blank', 'question', 'options', 'locked', 'revealed'].includes(s.phase);
   const opts = s.question?.options ?? null;
   const correct = s.answer?.correct_option ?? null;
   const revealed = s.phase === 'revealed';
-  const canPick = s.phase === 'options' && !s.lifeline_active;
-  const canQuit = ['lobby', 'blank', 'question', 'options'].includes(s.phase);
+  const canPick = s.phase === 'options' && !s.lifeline_active && !s.quit_prompt;
+  const canQuit = ['lobby', 'blank', 'question', 'options'].includes(s.phase) && !s.quit_confirmed;
 
   const tone = (i: number): OptionTone => {
     if (revealed) {
@@ -76,7 +78,7 @@ export function LivePlay({ code }: { code: string }) {
                 <span className="rounded-full bg-[#243b50] px-3 py-1 font-semibold text-[#f4a98a]">{formatPoints(s.points[s.index - 1])}</span>
               </div>
 
-              {s.limit_ms !== null && remaining !== null && s.phase !== 'revealed' && (
+              {s.limit_ms !== null && remaining !== null && (
                 <div className="mb-4"><TimerRing remainingMs={remaining} limitMs={s.limit_ms} /></div>
               )}
 
@@ -103,6 +105,7 @@ export function LivePlay({ code }: { code: string }) {
                 })}
               </div>
 
+              {s.quit_confirmed && ['question', 'options', 'locked'].includes(s.phase) && <p className="mt-4 rounded-xl bg-[#243b50] px-4 py-3 text-center text-sm">You are quitting. Make your guess: you keep {formatPoints(s.current)} either way.</p>}
               {s.hint && (
                 <p className="mt-4 rounded-xl border border-[#f4a98a]/50 bg-[#1b2d3e] px-4 py-3 text-[15px]"><span className="mr-2 text-xs font-bold uppercase tracking-wide text-[#f4a98a]">Hint</span>{s.hint}</p>
               )}
@@ -110,11 +113,14 @@ export function LivePlay({ code }: { code: string }) {
 
               {revealed && (
                 <div className="mt-4">
-                  <p className={`rounded-xl px-4 py-3 text-center font-display text-lg font-bold ${s.answer?.was_correct ? 'bg-[#0f3a25] text-[#86efac]' : 'bg-[#4a1620] text-[#fca5a5]'}`}>
-                    {s.answer?.was_correct
-                      ? (s.outcome === 'won' ? `You won ${formatPoints(s.final_points ?? 0)}!` : `Correct · ${formatPoints(s.points[s.index - 1])}`)
-                      : s.outcome === 'timeout' ? `Time is up · you take ${formatPoints(s.final_points ?? 0)}` : `Out · you take ${formatPoints(s.final_points ?? 0)}`}
+                  <p className={`rounded-xl px-4 py-3 text-center font-display text-lg font-bold ${s.outcome === 'quit' ? 'bg-[#243b50] text-white' : s.answer?.was_correct ? 'bg-[#1d3a2a] text-[#86efac]' : 'bg-[#4a1f2a] text-[#fca5a5]'}`}>
+                    {s.outcome === 'quit'
+                      ? `You quit · you take ${formatPoints(s.final_points ?? 0)}`
+                      : s.answer?.was_correct
+                        ? (s.outcome === 'won' ? `You won ${formatPoints(s.final_points ?? 0)}!` : `Correct · ${formatPoints(s.points[s.index - 1])}`)
+                        : s.outcome === 'timeout' ? `Time is up · you take ${formatPoints(s.final_points ?? 0)}` : `Out · you take ${formatPoints(s.final_points ?? 0)}`}
                   </p>
+                  {s.outcome === 'quit' && <p className="mt-1.5 text-center text-sm text-[#b6c6d4]">{s.timed_out ? 'Time ran out before you answered.' : s.answer?.was_correct ? 'Your guess was right.' : 'Your guess was wrong.'}</p>}
                   {s.answer && hasRichText(s.answer.explanation) && (
                     <div className="mt-3 rounded-xl border border-[#2a4257] bg-[#1b2d3e] p-4 text-[15px]">
                       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#f4a98a]">Explanation</p>
@@ -130,7 +136,7 @@ export function LivePlay({ code }: { code: string }) {
             <div className="mt-4 text-center">
               {s.quit_requested
                 ? <button type="button" onClick={() => quit(false)} className="rounded-xl border border-[#2a4257] px-4 py-2 text-sm text-[#b6c6d4]">Quit requested · tap to cancel</button>
-                : <button type="button" onClick={() => setConfirmQuit(true)} className="rounded-xl border border-[#2a4257] px-4 py-2 text-sm font-semibold text-[#b6c6d4] hover:border-[#f4a98a]/60">Quit · take {formatPoints(s.current)}</button>}
+                : <button type="button" onClick={() => promptQuit(true)} className="rounded-xl border border-[#2a4257] px-4 py-2 text-sm font-semibold text-[#b6c6d4] hover:border-[#f4a98a]/60">Quit · take {formatPoints(s.current)}</button>}
             </div>
           )}
         </main>
@@ -150,9 +156,9 @@ export function LivePlay({ code }: { code: string }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl border border-[#2a4257] bg-[#14202c] p-6 text-center">
             <p className="font-display text-lg font-bold">Quit and take {formatPoints(s.current)}?</p>
-            <p className="mt-2 text-sm text-[#b6c6d4]">The quiz master will confirm.</p>
+            <p className="mt-2 text-sm text-[#b6c6d4]">The quiz master will confirm. You will still get to guess this question and keep your points either way.</p>
             <div className="mt-5 flex gap-3">
-              <button type="button" onClick={() => setConfirmQuit(false)} className="flex-1 rounded-xl border border-[#2a4257] py-2.5 font-semibold">Keep playing</button>
+              <button type="button" onClick={() => promptQuit(false)} className="flex-1 rounded-xl border border-[#2a4257] py-2.5 font-semibold">Keep playing</button>
               <button type="button" onClick={() => { setConfirmQuit(false); void quit(true); }} className="flex-1 rounded-xl bg-[#f4a98a] py-2.5 font-semibold text-[#0f1923]">Quit</button>
             </div>
           </div>

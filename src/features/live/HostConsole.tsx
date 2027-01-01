@@ -77,13 +77,15 @@ export function HostConsole({ roomId }: { roomId: string }) {
         {s.contestant_joined ? <>Contestant: <strong>{s.contestant_name || 'Joined'}</strong></> : 'Waiting for the contestant to enter the code.'}
         <span className="text-muted"> · {PHASE_TEXT[ph]}{ph !== 'lobby' && ph !== 'ended' ? ` · Question ${s.index} · ${STAGE_LABEL[s.stage]}` : ''}</span>
       </p>
+      {s.quit_confirmed && ph !== 'ended' && <p className="rounded-xl bg-cream px-4 py-2.5 text-sm font-semibold">The contestant is quitting: he keeps {formatPoints(s.current)} whatever his guess.</p>}
+      {s.quit_prompt && <p className="rounded-xl bg-note px-4 py-2.5 text-sm font-semibold">The contestant is deciding about quitting. The timer is held; use Resume timer if he carries on.</p>}
       {msg && <p role="alert" className="rounded-xl bg-[#fde2e4] p-3 text-sm font-medium text-danger">{msg}</p>}
 
       {s.quit_requested && ph !== 'ended' && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#f3d88a] bg-note p-4">
-          <p className="min-w-0 flex-1 text-sm font-semibold">The contestant wants to quit and take {formatPoints(s.current)}.</p>
+          <p className="min-w-0 flex-1 text-sm font-semibold">The contestant wants to quit and take {formatPoints(s.current)}. If you allow it, he still guesses this question and keeps those points whether he is right or wrong.</p>
           <button type="button" disabled={busy} onClick={() => void go('decline_quit')} className="h-10 rounded-[10px] border border-line-strong bg-white px-4 text-sm font-semibold">Keep playing</button>
-          <button type="button" disabled={busy} onClick={() => void go('confirm_quit')} className="h-10 rounded-[10px] bg-brand px-4 text-sm font-bold text-white">Confirm quit</button>
+          <button type="button" disabled={busy} onClick={() => void go('confirm_quit')} className="h-10 rounded-[10px] bg-brand px-4 text-sm font-bold text-white">Allow quit</button>
         </div>
       )}
 
@@ -98,7 +100,7 @@ export function HostConsole({ roomId }: { roomId: string }) {
             <section aria-label="Current question" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:p-5">
               <p className="text-sm font-semibold text-muted">Question {s.index} of {s.total} · {formatPoints(s.points[s.index - 1])}</p>
               {/* the quiz master sees what the contestant sees: empty bars until the question / options are shown */}
-              {timed && ph !== 'lobby' && ph !== 'revealed' && <TimerRing remainingMs={remaining!} limitMs={s.limit_ms!} />}
+              {timed && ph !== 'lobby' && <TimerRing remainingMs={remaining!} limitMs={s.limit_ms!} />}
               <div className="min-h-[88px] rounded-xl bg-cream p-4">{q && <RichContent doc={q.body} />}</div>
               <ol className="grid gap-2 md:grid-cols-2">
                 {!q?.options && [0, 1, 2, 3].map((i) => <li key={i} aria-hidden className="min-h-[52px] rounded-xl border-2 border-line bg-white/60" />)}
@@ -202,7 +204,8 @@ export function HostConsole({ roomId }: { roomId: string }) {
                 {ph === 'revealed' && <button type="button" disabled={busy} onClick={() => void go('next')} className={primary}>{s.outcome ? 'Show final result' : 'Next question'}</button>}
               </div>
               
-              {ph === 'revealed' && <p className="text-sm text-muted">{s.answer?.was_correct ? 'Correct.' : `Wrong or out of time: the contestant takes ${formatPoints(s.final_points ?? 0)}.`}</p>}
+              {ph === 'revealed' && s.outcome === 'quit' && <p className="text-sm text-muted">Contestant quit and takes {formatPoints(s.final_points ?? 0)}. {s.timed_out ? 'No guess was made.' : s.answer?.was_correct ? 'The guess was right.' : 'The guess was wrong.'}</p>}
+              {ph === 'revealed' && s.outcome !== 'quit' && <p className="text-sm text-muted">{s.answer?.was_correct ? 'Correct.' : `Wrong or out of time: the contestant takes ${formatPoints(s.final_points ?? 0)}.`}</p>}
               
             </section>
           )}
