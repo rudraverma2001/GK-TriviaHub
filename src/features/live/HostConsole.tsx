@@ -9,6 +9,7 @@ import { cleanupOrphans } from '@/features/questions/images';
 import { createClient } from '@/lib/supabase/client';
 import { formatClock } from '@/lib/format';
 import { Ladder } from './Ladder';
+import { TimerRing } from './TimerRing';
 import { LETTERS, LIFELINES, STAGE_LABEL, formatPoints, type LiveState } from './types';
 import { useLiveState } from './useLiveState';
 
@@ -96,8 +97,11 @@ export function HostConsole({ roomId }: { roomId: string }) {
           ) : (
             <section aria-label="Current question" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:p-5">
               <p className="text-sm font-semibold text-muted">Question {s.index} of {s.total} · {formatPoints(s.points[s.index - 1])}</p>
-              {q && <RichContent doc={q.body} />}
+              {/* the quiz master sees what the contestant sees: empty bars until the question / options are shown */}
+              {timed && ph !== 'lobby' && ph !== 'blank' && ph !== 'revealed' && <TimerRing remainingMs={remaining!} limitMs={s.limit_ms!} />}
+              <div className="min-h-[88px] rounded-xl bg-cream p-4">{q && <RichContent doc={q.body} />}</div>
               <ol className="grid gap-2 md:grid-cols-2">
+                {!q?.options && [0, 1, 2, 3].map((i) => <li key={i} aria-hidden className="min-h-[52px] rounded-xl border-2 border-line bg-white/60" />)}
                 {(q?.options ?? []).map((o, i) => {
                   const isCorrect = i === correct;               // only known after locking
                   const gone = s.removed.includes(i);
