@@ -110,7 +110,7 @@ export function HostConsole({ roomId }: { roomId: string }) {
                   const body = (
                     <>
                       <span className={`flex w-10 shrink-0 items-center justify-center self-stretch font-bold ${isCorrect ? 'bg-good text-white' : mark ? 'bg-brand text-white' : 'bg-[#ecebf3]'}`}>{LETTERS[i]}</span>
-                      <span className={`min-w-0 flex-1 break-words px-3 py-2.5 text-left text-[15px] ${gone ? 'line-through opacity-50' : ''}`}>{o}</span>
+                      <span className={`min-w-0 flex-1 break-words px-3 py-2.5 text-left text-[15px] ${gone ? 'opacity-50' : ''}`}>{gone ? '' : o}</span>
                       <span className="flex flex-col items-end justify-center gap-0.5 pr-3 text-xs font-bold uppercase">
                         {isCorrect && <span className="text-good">Correct</span>}
                         {mark && <span className="text-brand">{locked ? 'Locked' : 'Selected'}</span>}
@@ -197,7 +197,7 @@ export function HostConsole({ roomId }: { roomId: string }) {
                 {ph === 'locked' && <button type="button" disabled={busy} onClick={() => void go('reveal')} className={primary}>Reveal answer</button>}
                 {ph === 'revealed' && <button type="button" disabled={busy} onClick={() => void go('next')} className={primary}>{s.outcome ? 'Show final result' : 'Next question'}</button>}
               </div>
-              {ph === 'locked' && s.timed_out && <p className="text-sm font-semibold text-danger">Time ran out before an answer was locked.</p>}
+              
               {ph === 'revealed' && <p className="text-sm text-muted">{s.answer?.was_correct ? 'Correct.' : `Wrong or out of time: the contestant takes ${formatPoints(s.final_points ?? 0)}.`}</p>}
               
             </section>

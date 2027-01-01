@@ -16,9 +16,9 @@ export function Lifelines({ s, onAsk }: { s: LiveState; onAsk: (kind: string) =>
           <button key={l.key} type="button" disabled={used || live || (!canAsk && !asked)} aria-pressed={asked || live}
                   onClick={() => onAsk(asked ? '' : l.key)}
                   className={`min-h-11 rounded-full border-2 px-4 text-sm font-bold transition-colors ${
-                    used ? 'border-[#4a2f78]/60 text-[#a58cc9]/60 line-through'
-                    : asked || live ? 'border-[#bef264] bg-[#bef264] text-[#1d1030]'
-                    : off ? 'border-[#4a2f78] text-[#a58cc9]' : 'border-[#4a2f78] bg-[#3b2560] text-white hover:border-[#bef264]/70'}`}>
+                    used ? 'border-[#2a4257]/60 text-[#7f95a8]/60 line-through'
+                    : asked || live ? 'border-[#f4a98a] bg-[#f4a98a] text-[#0f1923]'
+                    : off ? 'border-[#2a4257] text-[#7f95a8]' : 'border-[#2a4257] bg-[#243b50] text-white hover:border-[#f4a98a]/70'}`}>
             {l.label}{asked && ' · asked'}{live && ' · in use'}
           </button>
         );

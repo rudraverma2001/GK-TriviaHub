@@ -5,11 +5,11 @@ export function TimerRing({ remainingMs, limitMs, size = 62 }: { remainingMs: nu
   const c = 2 * Math.PI * r;
   const share = Math.max(0, Math.min(1, remainingMs / limitMs));
   const seconds = Math.ceil(remainingMs / 1000);
-  const colour = seconds <= 5 ? '#f87171' : seconds <= 10 ? '#fbbf24' : '#bef264';
+  const colour = seconds <= 5 ? '#f87171' : seconds <= 10 ? '#fbbf24' : '#f4a98a';
   return (
     <div role="timer" aria-label={`${seconds} seconds left`} className="relative mx-auto" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#3b2560" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#243b50" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={colour} strokeWidth={stroke} strokeLinecap="round"
                 strokeDasharray={c} strokeDashoffset={c * (1 - share)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
