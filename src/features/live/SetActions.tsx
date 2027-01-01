@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { cleanupOrphans } from '@/features/questions/images';
 import { createClient } from '@/lib/supabase/client';
-import { DEFAULT_POINTS, formatPoints } from './types';
+import { DEFAULT_POINTS, LIFELINES, formatPoints, type Lifeline } from './types';
 
 const btn = 'inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-white px-4 text-sm font-semibold disabled:opacity-50';
 
@@ -58,6 +58,7 @@ export function SetActions({ id, title, count }: { id: string; title: string; co
 function CreateRoom({ setId, title, onClose }: { setId: string; title: string; onClose: () => void }) {
   const router = useRouter();
   const [pts, setPts] = useState(DEFAULT_POINTS.map(String));
+  const [lifelines, setLifelines] = useState<Lifeline[]>(['fifty', 'hint', 'companion']);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -66,7 +67,7 @@ function CreateRoom({ setId, title, onClose }: { setId: string; title: string; o
     if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 100000000000)) { setErr('Points must be whole numbers, zero or more.'); return; }
     if (nums.some((n, i) => i > 0 && n < nums[i - 1])) { setErr('Points should not go down from one question to the next.'); return; }
     setBusy(true); setErr(null);
-    const { data, error } = await createClient().rpc('create_live_room', { p_set_id: setId, p_points: nums });
+    const { data, error } = await createClient().rpc('create_live_room', { p_set_id: setId, p_points: nums, p_lifelines: lifelines });
     if (error) { setErr(error.message); setBusy(false); return; }
     const row = (Array.isArray(data) ? data[0] : data) as { room_id: string };
     router.push(`/admin/live/rooms/${row.room_id}`);
@@ -87,6 +88,16 @@ function CreateRoom({ setId, title, onClose }: { setId: string; title: string; o
             </label>
           ))}
         </div>
+        <fieldset className="flex flex-col gap-1.5 rounded-xl bg-cream p-3">
+          <legend className="px-1 text-sm font-semibold">Lifelines for this room</legend>
+          {LIFELINES.map((l) => (
+            <label key={l.key} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4" checked={lifelines.includes(l.key)}
+                     onChange={(e) => setLifelines((a) => (e.target.checked ? [...a, l.key] : a.filter((x) => x !== l.key)))} />
+              <span className="font-semibold">{l.label}</span><span className="text-muted">· {l.help}</span>
+            </label>
+          ))}
+        </fieldset>
         <p className="text-xs text-muted">⚑ Checkpoints: a wrong answer or timeout keeps the points of the last checkpoint cleared.</p>
         {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         <div className="flex flex-wrap justify-end gap-2.5">

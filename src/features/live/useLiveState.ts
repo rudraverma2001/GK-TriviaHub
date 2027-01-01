@@ -53,6 +53,7 @@ export function useLiveState(load: () => Promise<{ data: LiveState | null; error
   }, [snap.state?.running]);
 
   const s = snap.state;
-  const remaining = s && s.remaining_ms !== null ? (s.running ? Math.max(0, s.remaining_ms - (now - snap.at)) : s.remaining_ms) : null;
+  const remaining = s && s.remaining_ms !== null
+    ? (s.running ? Math.max(0, s.remaining_ms - Math.max(0, now - snap.at - s.delay_ms)) : s.remaining_ms) : null;
   return { state: s, remaining, error, refresh, apply };
 }

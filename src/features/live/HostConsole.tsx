@@ -9,7 +9,7 @@ import { cleanupOrphans } from '@/features/questions/images';
 import { createClient } from '@/lib/supabase/client';
 import { formatClock } from '@/lib/format';
 import { Ladder } from './Ladder';
-import { LETTERS, STAGE_LABEL, formatPoints, type LiveState } from './types';
+import { LETTERS, LIFELINES, STAGE_LABEL, formatPoints, type LiveState } from './types';
 import { useLiveState } from './useLiveState';
 
 const big = 'h-12 rounded-[10px] px-6 text-base font-bold disabled:opacity-50';
@@ -34,16 +34,19 @@ export function HostConsole({ roomId }: { roomId: string }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [strike, setStrike] = useState<number[]>([]);   // options ticked for removal in 50:50
+  const [hintText, setHintText] = useState('');
 
   if (error) return <p role="alert" className="rounded-xl bg-[#fde2e4] p-4 text-danger">{error} <Link href="/admin/live" className="font-semibold underline">Back to live rooms</Link></p>;
   if (!s) return <p className="text-muted">Loading the room…</p>;
 
-  async function go(action: string) {
+  async function go(action: string, arg?: Record<string, unknown>) {
     setBusy(true); setMsg(null);
-    const { data, error: e } = await supabase.rpc('live_host_do', { p_room_id: roomId, p_action: action });
+    const { data, error: e } = await supabase.rpc('live_host_do', { p_room_id: roomId, p_action: action, p_arg: arg ?? null });
     setBusy(false);
     if (e) { setMsg(e.message); void refresh(); return; }
     apply(data as LiveState);
+    setStrike([]); setHintText('');
   }
   async function close() {
     setBusy(true);
@@ -94,22 +97,41 @@ export function HostConsole({ roomId }: { roomId: string }) {
             <section aria-label="Current question" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:p-5">
               <p className="text-sm font-semibold text-muted">Question {s.index} of {s.total} · {formatPoints(s.points[s.index - 1])}</p>
               {q && <RichContent doc={q.body} />}
-              <ol className="flex flex-col gap-2">
+              <ol className="grid gap-2 md:grid-cols-2">
                 {(q?.options ?? []).map((o, i) => {
-                  const isCorrect = i === correct;
-                  const mark = ph === 'locked' || ph === 'revealed' ? s.locked_option === i : s.picked === i;
-                  return (
-                    <li key={i} className={`flex items-stretch overflow-hidden rounded-xl border-2 ${isCorrect ? 'border-good bg-[#ecfdf3]' : 'border-line bg-white'}`}>
-                      <span className={`flex w-10 shrink-0 items-center justify-center font-bold ${isCorrect ? 'bg-good text-white' : 'bg-[#ecebf3]'}`}>{LETTERS[i]}</span>
-                      <span className="min-w-0 flex-1 break-words px-3 py-2.5 text-[15px]">{o}</span>
+                  const isCorrect = i === correct;               // only known after locking
+                  const gone = s.removed.includes(i);
+                  const locked = ph === 'locked' || ph === 'revealed';
+                  const mark = locked ? s.locked_option === i : s.picked === i;
+                  const picking = ph === 'options' && !s.lifeline_active && !gone;
+                  const fifty = s.lifeline_active === 'fifty';
+                  const blocked = fifty && s.protected_option === i;
+                  const ticked = strike.includes(i);
+                  const tone = isCorrect ? 'border-good bg-[#ecfdf3]' : ticked ? 'border-danger bg-[#fde2e4]' : mark ? 'border-brand bg-[#eef2ff]' : 'border-line bg-white';
+                  const body = (
+                    <>
+                      <span className={`flex w-10 shrink-0 items-center justify-center self-stretch font-bold ${isCorrect ? 'bg-good text-white' : mark ? 'bg-brand text-white' : 'bg-[#ecebf3]'}`}>{LETTERS[i]}</span>
+                      <span className={`min-w-0 flex-1 break-words px-3 py-2.5 text-left text-[15px] ${gone ? 'line-through opacity-50' : ''}`}>{o}</span>
                       <span className="flex flex-col items-end justify-center gap-0.5 pr-3 text-xs font-bold uppercase">
                         {isCorrect && <span className="text-good">Correct</span>}
-                        {mark && <span className="text-brand">{ph === 'locked' || ph === 'revealed' ? 'Locked' : 'Picked'}</span>}
+                        {mark && <span className="text-brand">{locked ? 'Locked' : 'Selected'}</span>}
+                        {gone && <span className="text-muted">Removed</span>}
+                        {fifty && blocked && <span className="text-muted">Cannot remove</span>}
+                        {ticked && <span className="text-danger">Remove</span>}
                       </span>
-                    </li>
+                    </>
                   );
+                  const cls = `flex min-h-[52px] w-full items-stretch overflow-hidden rounded-xl border-2 ${tone}`;
+                  if (fifty && !gone) {
+                    return <li key={i}><button type="button" disabled={blocked || busy} aria-pressed={ticked} className={`${cls} ${blocked ? 'opacity-50' : ''}`}
+                      onClick={() => setStrike((a) => (a.includes(i) ? a.filter((x) => x !== i) : a.length < 2 ? [...a, i] : [a[1], i]))}>{body}</button></li>;
+                  }
+                  return <li key={i}>{picking
+                    ? <button type="button" disabled={busy} onClick={() => void go('pick', { option: i })} className={`${cls} hover:border-brand`} aria-pressed={mark}>{body}</button>
+                    : <div className={cls}>{body}</div>}</li>;
                 })}
               </ol>
+              {ph === 'options' && !s.lifeline_active && s.picked === null && <p className="text-sm text-muted">Tap the option the contestant says to select it, then press Lock.</p>}
               {s.answer && hasRichText(s.answer.explanation) && (
                 <div className="rounded-xl bg-cream p-3 text-sm"><p className="mb-1 text-xs font-bold uppercase text-muted">Explanation</p><RichContent doc={s.answer.explanation} /></div>
               )}
@@ -121,21 +143,66 @@ export function HostConsole({ roomId }: { roomId: string }) {
               {timed && ph === 'options' && (
                 <div className="flex flex-wrap items-center gap-3">
                   <span className={`rounded-full px-4 py-1.5 font-display text-lg font-bold tabular-nums text-white ${remaining! <= 10000 ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>{formatClock(remaining!)}</span>
-                  <button type="button" disabled={busy} onClick={() => void go(s.running ? 'pause' : 'resume')} className={quiet}>{s.running ? 'Pause timer' : 'Resume timer'}</button>
+                  <button type="button" disabled={busy || s.lifeline_active === 'fifty' || s.lifeline_active === 'hint'} onClick={() => void go(s.running ? 'pause' : 'resume')} className={quiet}>{s.running ? 'Pause timer' : 'Resume timer'}</button>
                   {!s.running && <span className="text-sm text-muted">Timer is stopped</span>}
                 </div>
               )}
               {ph === 'options' && !timed && <p className="text-sm text-muted">No timer in this stage.</p>}
-              <div className="flex flex-wrap gap-3">
+
+              {s.lifelines.length > 0 && ph !== 'lobby' && (
+                <div className="flex flex-col gap-3 rounded-xl bg-cream p-3">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted">Lifelines</p>
+                  <div className="flex flex-wrap gap-2 text-sm font-semibold">
+                    {LIFELINES.filter((l) => s.lifelines.includes(l.key)).map((l) => (
+                      <span key={l.key} className={`rounded-full border px-3 py-1 ${s.lifelines_used.includes(l.key) ? 'border-line text-muted line-through' : 'border-line-strong bg-white'}`}>{l.label}</span>
+                    ))}
+                  </div>
+                  {s.lifeline_request && !s.lifeline_active && (
+                    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-[#f3d88a] bg-note p-3">
+                      <p className="min-w-0 flex-1 text-sm font-semibold">Contestant asked for {LIFELINES.find((l) => l.key === s.lifeline_request)?.label}.</p>
+                      <button type="button" disabled={busy} onClick={() => void go('lifeline_dismiss')} className="h-10 rounded-[10px] border border-line-strong bg-white px-4 text-sm font-semibold">Not now</button>
+                      <button type="button" disabled={busy} onClick={() => void go('lifeline_start')} className="h-10 rounded-[10px] bg-brand px-4 text-sm font-bold text-white">Use it (stops the timer)</button>
+                    </div>
+                  )}
+                  {s.lifeline_active === 'fifty' && (
+                    <div className="flex flex-col gap-2">
+                      <p className="text-sm font-semibold">50:50 · tap two options to remove. The correct one is disabled.</p>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={busy} onClick={() => void go('lifeline_dismiss')} className="h-10 rounded-[10px] border border-line-strong bg-white px-4 text-sm font-semibold">Cancel</button>
+                        <button type="button" disabled={busy || strike.length !== 2} onClick={() => void go('fifty_apply', { options: strike })} className="h-10 rounded-[10px] bg-brand px-4 text-sm font-bold text-white disabled:opacity-50">Remove these two</button>
+                      </div>
+                      <p className="text-xs text-muted">The timer restarts by itself 2 seconds after this.</p>
+                    </div>
+                  )}
+                  {s.lifeline_active === 'hint' && (
+                    <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void go('hint_apply', { text: hintText }); }}>
+                      <label className="text-sm font-semibold" htmlFor="hint-text">Write the hint</label>
+                      <textarea id="hint-text" autoFocus value={hintText} onChange={(e) => setHintText(e.target.value)} maxLength={300} rows={2} className="rounded-[10px] border border-line-strong bg-white px-3 py-2 text-[15px] font-normal" />
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={busy} onClick={() => void go('lifeline_dismiss')} className="h-10 rounded-[10px] border border-line-strong bg-white px-4 text-sm font-semibold">Cancel</button>
+                        <button type="submit" disabled={busy || !hintText.trim()} className="h-10 rounded-[10px] bg-brand px-4 text-sm font-bold text-white disabled:opacity-50">Show hint</button>
+                      </div>
+                      <p className="text-xs text-muted">The timer restarts by itself 2 seconds after this.</p>
+                    </form>
+                  )}
+                  {s.lifeline_active === 'companion' && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="min-w-0 flex-1 text-sm font-semibold">Ask a companion{timed ? ' · the timer stays stopped until you resume' : ''}.</p>
+                      <button type="button" disabled={busy} onClick={() => void go('resume')} className="h-10 rounded-[10px] bg-brand px-4 text-sm font-bold text-white">Companion is done{timed ? ' · resume' : ''}</button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 {(ph === 'lobby' || ph === 'blank') && <button type="button" disabled={busy || !s.contestant_joined} onClick={() => void go('show_question')} className={primary}>Show question</button>}
                 {ph === 'question' && <button type="button" disabled={busy} onClick={() => void go('show_options')} className={primary}>Show options{s.limit_ms ? ' & start timer' : ''}</button>}
-                {ph === 'options' && <button type="button" disabled={busy || s.picked === null} onClick={() => void go('lock')} className={primary}>{s.picked === null ? 'Waiting for a pick' : `Lock ${LETTERS[s.picked]}`}</button>}
+                {ph === 'options' && <button type="button" disabled={busy || s.picked === null || !!s.lifeline_active} onClick={() => void go('lock')} className={primary}>{s.picked === null ? 'Select an option first' : `Lock ${LETTERS[s.picked]}`}</button>}
                 {ph === 'locked' && <button type="button" disabled={busy} onClick={() => void go('reveal')} className={primary}>Reveal answer</button>}
                 {ph === 'revealed' && <button type="button" disabled={busy} onClick={() => void go('next')} className={primary}>{s.outcome ? 'Show final result' : 'Next question'}</button>}
               </div>
               {ph === 'locked' && s.timed_out && <p className="text-sm font-semibold text-danger">Time ran out before an answer was locked.</p>}
               {ph === 'revealed' && <p className="text-sm text-muted">{s.answer?.was_correct ? 'Correct.' : `Wrong or out of time: the contestant takes ${formatPoints(s.final_points ?? 0)}.`}</p>}
-              {ph === 'options' && <p className="text-xs text-muted">The contestant can lock their own answer only in the last 10 seconds of a timed question.</p>}
+              
             </section>
           )}
 

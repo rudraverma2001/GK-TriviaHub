@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { RichContent, hasRichText, questionImageUrl } from '@/components/rich/RichContent';
 import { createClient } from '@/lib/supabase/client';
 import { Ladder } from './Ladder';
+import { Lifelines } from './Lifelines';
 import { OptionBox, type OptionTone } from './OptionBox';
 import { TimerRing } from './TimerRing';
 import { STAGE_LABEL, formatPoints, type LiveState } from './types';
@@ -30,8 +31,7 @@ export function LivePlay({ code }: { code: string }) {
   if (!s) return <Frame><p className="mt-24 text-center text-[#d9c9f0]">Connecting…</p></Frame>;
 
   const act = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => { await fn(); await refresh(); };
-  const pick = (i: number) => act(() => supabase.rpc('live_pick', { p_code: code, p_option: i }));
-  const lock = () => act(() => supabase.rpc('live_lock', { p_code: code }));
+  const ask = (kind: string) => act(() => supabase.rpc('live_request_lifeline', { p_code: code, p_kind: kind }));
   const quit = (on: boolean) => act(() => supabase.rpc('live_request_quit', { p_code: code, p_on: on }));
 
   const ended = s.phase === 'ended';
@@ -39,7 +39,6 @@ export function LivePlay({ code }: { code: string }) {
   const opts = s.question?.options ?? null;
   const correct = s.answer?.correct_option ?? null;
   const revealed = s.phase === 'revealed';
-  const canPick = s.phase === 'options';
   const canQuit = ['lobby', 'blank', 'question', 'options'].includes(s.phase);
 
   const tone = (i: number): OptionTone => {
@@ -54,12 +53,12 @@ export function LivePlay({ code }: { code: string }) {
 
   return (
     <Frame>
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 text-sm">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm">
         <span className="font-display font-bold tracking-wide">Room <span className="text-[#bef264]">{s.code}</span></span>
         <span className="text-[#d9c9f0]">{inGame ? STAGE_LABEL[s.stage] : ''}</span>
       </header>
 
-      <div className="mx-auto grid max-w-5xl gap-4 px-4 pb-10 lg:grid-cols-[1fr_230px]">
+      <div className="mx-auto grid max-w-5xl gap-4 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:grid-cols-[1fr_230px]">
         <main id="main" className="min-w-0">
           {ended ? (
             <EndCard s={s} />
@@ -90,19 +89,22 @@ export function LivePlay({ code }: { code: string }) {
                 </>}
               </div>
 
-              <div className="mt-4 grid gap-2.5" aria-live="polite">
+              {/* two by two on bigger screens; a removed option leaves an empty space so the others do not jump */}
+              <div className="mt-4 grid gap-2.5 md:grid-cols-2" aria-live="polite">
                 {[0, 1, 2, 3].map((i) => {
                   const text = opts?.[i];
                   if (!opts) return <div key={i} className="min-h-[52px] rounded-xl border-2 border-[#4a2f78]/60 bg-[#2b1a47]/40" aria-hidden />;
                   if (text === undefined || text === '') return null;
-                  return <OptionBox key={i} index={i} text={text} tone={tone(i)} onClick={canPick ? () => pick(i) : undefined}
+                  if (s.removed.includes(i)) return <div key={i} className="hidden min-h-[52px] md:block" aria-hidden />;
+                  return <OptionBox key={i} index={i} text={text} tone={tone(i)}
                                     note={s.phase === 'locked' && i === s.locked_option ? 'Locked' : undefined} />;
                 })}
               </div>
 
-              {canPick && s.can_self_lock && (
-                <button type="button" onClick={lock} className="mt-4 w-full rounded-xl bg-[#bef264] px-4 py-3 font-display text-base font-bold text-[#1d1030]">Lock answer</button>
+              {s.hint && (
+                <p className="mt-4 rounded-xl border border-[#bef264]/50 bg-[#1d1030] px-4 py-3 text-[15px]"><span className="mr-2 text-xs font-bold uppercase tracking-wide text-[#bef264]">Hint</span>{s.hint}</p>
               )}
+              {inGame && s.phase !== 'revealed' && s.phase !== 'locked' && <Lifelines s={s} onAsk={(k) => void ask(k)} />}
 
               {revealed && (
                 <div className="mt-4">
@@ -131,7 +133,15 @@ export function LivePlay({ code }: { code: string }) {
           )}
         </main>
 
-        {!ended && <aside className="order-last lg:order-none"><Ladder dark points={s.points} current={s.index} cleared={s.cleared} /></aside>}
+        {!ended && (
+          <aside className="order-last lg:order-none">
+            <details className="lg:hidden">
+              <summary className="cursor-pointer rounded-xl border border-[#4a2f78] bg-[#2b1a47] px-4 py-3 text-sm font-semibold">Points ladder · question {s.index} of {s.total}</summary>
+              <div className="mt-2"><Ladder dark points={s.points} current={s.index} cleared={s.cleared} /></div>
+            </details>
+            <div className="hidden lg:block"><Ladder dark points={s.points} current={s.index} cleared={s.cleared} /></div>
+          </aside>
+        )}
       </div>
 
       {confirmQuit && (
