@@ -31,6 +31,7 @@ export function LivePlay({ code }: { code: string }) {
   if (!s) return <Frame><p className="mt-24 text-center text-[#d9c9f0]">Connecting…</p></Frame>;
 
   const act = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => { await fn(); await refresh(); };
+  const pick = (i: number) => act(() => supabase.rpc('live_pick', { p_code: code, p_option: i }));
   const ask = (kind: string) => act(() => supabase.rpc('live_request_lifeline', { p_code: code, p_kind: kind }));
   const quit = (on: boolean) => act(() => supabase.rpc('live_request_quit', { p_code: code, p_on: on }));
 
@@ -39,6 +40,7 @@ export function LivePlay({ code }: { code: string }) {
   const opts = s.question?.options ?? null;
   const correct = s.answer?.correct_option ?? null;
   const revealed = s.phase === 'revealed';
+  const canPick = s.phase === 'options' && !s.lifeline_active;
   const canQuit = ['lobby', 'blank', 'question', 'options'].includes(s.phase);
 
   const tone = (i: number): OptionTone => {
@@ -96,7 +98,7 @@ export function LivePlay({ code }: { code: string }) {
                   if (!opts) return <div key={i} className="min-h-[52px] rounded-xl border-2 border-[#4a2f78]/60 bg-[#2b1a47]/40" aria-hidden />;
                   if (text === undefined || text === '') return null;
                   if (s.removed.includes(i)) return <div key={i} className="hidden min-h-[52px] md:block" aria-hidden />;
-                  return <OptionBox key={i} index={i} text={text} tone={tone(i)}
+                  return <OptionBox key={i} index={i} text={text} tone={tone(i)} onClick={canPick ? () => pick(i) : undefined}
                                     note={s.phase === 'locked' && i === s.locked_option ? 'Locked' : undefined} />;
                 })}
               </div>

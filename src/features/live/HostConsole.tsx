@@ -103,7 +103,6 @@ export function HostConsole({ roomId }: { roomId: string }) {
                   const gone = s.removed.includes(i);
                   const locked = ph === 'locked' || ph === 'revealed';
                   const mark = locked ? s.locked_option === i : s.picked === i;
-                  const picking = ph === 'options' && !s.lifeline_active && !gone;
                   const fifty = s.lifeline_active === 'fifty';
                   const blocked = fifty && s.protected_option === i;
                   const ticked = strike.includes(i);
@@ -126,12 +125,10 @@ export function HostConsole({ roomId }: { roomId: string }) {
                     return <li key={i}><button type="button" disabled={blocked || busy} aria-pressed={ticked} className={`${cls} ${blocked ? 'opacity-50' : ''}`}
                       onClick={() => setStrike((a) => (a.includes(i) ? a.filter((x) => x !== i) : a.length < 2 ? [...a, i] : [a[1], i]))}>{body}</button></li>;
                   }
-                  return <li key={i}>{picking
-                    ? <button type="button" disabled={busy} onClick={() => void go('pick', { option: i })} className={`${cls} hover:border-brand`} aria-pressed={mark}>{body}</button>
-                    : <div className={cls}>{body}</div>}</li>;
+                  return <li key={i}><div className={cls}>{body}</div></li>;
                 })}
               </ol>
-              {ph === 'options' && !s.lifeline_active && s.picked === null && <p className="text-sm text-muted">Tap the option the contestant says to select it, then press Lock.</p>}
+              {ph === 'options' && !s.lifeline_active && s.picked === null && <p className="text-sm text-muted">Waiting for the contestant to select an option.</p>}
               {s.answer && hasRichText(s.answer.explanation) && (
                 <div className="rounded-xl bg-cream p-3 text-sm"><p className="mb-1 text-xs font-bold uppercase text-muted">Explanation</p><RichContent doc={s.answer.explanation} /></div>
               )}
@@ -196,7 +193,7 @@ export function HostConsole({ roomId }: { roomId: string }) {
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 {(ph === 'lobby' || ph === 'blank') && <button type="button" disabled={busy || !s.contestant_joined} onClick={() => void go('show_question')} className={primary}>Show question</button>}
                 {ph === 'question' && <button type="button" disabled={busy} onClick={() => void go('show_options')} className={primary}>Show options{s.limit_ms ? ' & start timer' : ''}</button>}
-                {ph === 'options' && <button type="button" disabled={busy || s.picked === null || !!s.lifeline_active} onClick={() => void go('lock')} className={primary}>{s.picked === null ? 'Select an option first' : `Lock ${LETTERS[s.picked]}`}</button>}
+                {ph === 'options' && <button type="button" disabled={busy || s.picked === null || !!s.lifeline_active} onClick={() => void go('lock')} className={primary}>{s.picked === null ? 'Waiting for the contestant' : `Lock ${LETTERS[s.picked]}`}</button>}
                 {ph === 'locked' && <button type="button" disabled={busy} onClick={() => void go('reveal')} className={primary}>Reveal answer</button>}
                 {ph === 'revealed' && <button type="button" disabled={busy} onClick={() => void go('next')} className={primary}>{s.outcome ? 'Show final result' : 'Next question'}</button>}
               </div>
@@ -212,14 +209,6 @@ export function HostConsole({ roomId }: { roomId: string }) {
             </button>
           </div>
 
-          {s.questions && (
-            <details className="rounded-2xl border border-line bg-white p-4">
-              <summary className="cursor-pointer text-sm font-semibold">All 10 questions in this set</summary>
-              <ol className="mt-3 flex flex-col gap-1.5 text-sm">
-                {s.questions.map((x) => <li key={x.n} className={`break-words rounded-lg px-2 py-1 ${x.n === s.index && ph !== 'lobby' && ph !== 'ended' ? 'bg-[#eef2ff] font-semibold' : ''}`}>{x.n}. {x.text}</li>)}
-              </ol>
-            </details>
-          )}
         </div>
         <aside><Ladder points={s.points} current={ph === 'lobby' || ph === 'ended' ? 0 : s.index} cleared={s.cleared} /></aside>
       </div>
