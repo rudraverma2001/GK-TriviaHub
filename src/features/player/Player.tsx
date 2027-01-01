@@ -13,13 +13,13 @@ import { loadGuestResult } from './storage';
 import { usePlayer } from './usePlayer';
 import { LogoMark } from '@/components/brand/Logo';
 
-/** Round dial with a thin hand that turns like a clock's second hand. Stops for people who prefer reduced motion. */
-function TimerIcon() {
+/** Small ring that empties as time runs out. Its white arc is the share of the quiz time still left. */
+function TimerIcon({ share }: { share: number }) {
+  const r = 8, c = 2 * Math.PI * r;
   return (
-    <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="overflow-visible">
-      <circle cx="12" cy="13" r="8" />
-      <path d="M10 2h4M12 2v3" />
-      <path d="M12 13V8.5" className="timer-hand" />
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="round">
+      <circle cx="12" cy="12" r={r} stroke="rgba(255,255,255,.28)" />
+      <circle cx="12" cy="12" r={r} stroke="#fff" strokeDasharray={c} strokeDashoffset={c * (1 - share)} transform="rotate(-90 12 12)" />
     </svg>
   );
 }
@@ -83,7 +83,7 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
 
   const timer = (
     <div role="timer" aria-label="Time left" className={`flex items-center gap-2 rounded-full py-1.5 pl-3 pr-3.5 font-display text-base font-bold tabular-nums text-white transition-colors ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
-      <TimerIcon />
+      <TimerIcon share={p.remaining === null ? 1 : Math.max(0, Math.min(1, p.remaining / (paper.quiz.duration_minutes * 60_000)))} />
       {p.remaining === null ? '--:--' : formatClock(p.remaining)}
     </div>
   );

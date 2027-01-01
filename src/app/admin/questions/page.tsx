@@ -28,14 +28,15 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
 
   const supabase = await createClient();
   // Pick mode: opened from a draft quiz's "Add from question bank". Normal bank visits have no pickFor.
-  let pick: { id: string; title: string; ids: Set<string> } | null = null;
+  let pick: { id: string; title: string; ids: Set<string>; backHref: string; noun: string } | null = null;
   const pickId = uuid(one(sp.pickFor));
   if (pickId) {
     const [qz, inQuiz] = await Promise.all([
-      supabase.from('quizzes').select('id, title, status').eq('id', pickId).maybeSingle(),
+      supabase.from('quizzes').select('id, title, status, kind').eq('id', pickId).maybeSingle(),
       supabase.from('quiz_questions').select('question_id').eq('quiz_id', pickId),
     ]);
-    if (qz.data?.status === 'draft') pick = { id: qz.data.id, title: qz.data.title, ids: new Set((inQuiz.data ?? []).map((r) => r.question_id as string)) };
+    if (qz.data?.status === 'draft') pick = { id: qz.data.id, title: qz.data.title, ids: new Set((inQuiz.data ?? []).map((r) => r.question_id as string)),
+      backHref: qz.data.kind === 'live_set' ? `/admin/live/sets/${qz.data.id}` : `/admin/quizzes/${qz.data.id}`, noun: qz.data.kind === 'live_set' ? 'set' : 'quiz' };
   }
   let query = supabase.from('questions')
     .select(`id, type, body_text, difficulty, status, image_path, updated_at, category:categories(name),
@@ -78,12 +79,12 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
           </p>
         </div>
         {pick
-          ? <Link href={`/admin/quizzes/${pick.id}`} className="inline-flex h-11 items-center rounded-[10px] bg-brand px-6 text-[15px] font-bold text-white hover:bg-brand-dark">Done ({pick.ids.size} in quiz)</Link>
+          ? <Link href={pick.backHref} className="inline-flex h-11 items-center rounded-[10px] bg-brand px-6 text-[15px] font-bold text-white hover:bg-brand-dark">Done ({pick.ids.size} in {pick.noun})</Link>
           : <Link href="/admin/questions/new" className="inline-flex h-11 items-center rounded-[10px] bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-dark">+ New question</Link>}
       </div>
       {pick && (
         <p className="rounded-xl border border-[#c7d2fe] bg-[#eef2ff] p-3 text-sm">
-          Adding to <strong className="break-words">{pick.title}</strong>. Press <strong>Add</strong> on each question you want, then <strong>Done</strong> to go back to the quiz.
+          Adding to <strong className="break-words">{pick.title}</strong>. Press <strong>Add</strong> on each question you want, then <strong>Done</strong> to go back to the {pick.noun}.
           {' '}<span className="text-muted">Only finished questions can be added.</span>
         </p>
       )}

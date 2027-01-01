@@ -8,6 +8,7 @@ import { LogoMark } from '@/components/brand/Logo';
 
 const NAV = [
   { href: '/admin/quizzes', label: 'Quizzes' },
+  { href: '/admin/live', label: 'Live rooms' },
   { href: '/admin/questions', label: 'Question bank' },
   { href: '/admin/challenges', label: 'Challenges' },
   { href: '/admin/feedback', label: 'Feedback' },

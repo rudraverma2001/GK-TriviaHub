@@ -28,8 +28,11 @@ type Message = { ok: boolean; text: string };
 const STATUS_STYLE: Record<QuizStatus, string> = { draft: 'bg-[#fef3c7] text-[#92400e]', released: 'bg-[#dcfce7] text-good', archived: 'bg-[#ecebf3] text-[#3b3a55]' };
 const input = 'h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px] disabled:bg-[#f1f0f6]';
 
-export function QuizBuilder({ initial, categories, collections, tags, defaultNote }: {
-  initial: BuilderInitial; categories: Opt[]; collections: Opt[]; tags: Tag[]; defaultNote: string;
+const LIVE_MAX = 10;
+
+/** `live` turns the builder into the editor for a live-room question set: exactly 10 multiple-choice questions, no timer, marks or release. */
+export function QuizBuilder({ initial, categories, collections, tags, defaultNote, live = false }: {
+  initial: BuilderInitial; categories: Opt[]; collections: Opt[]; tags: Tag[]; defaultNote: string; live?: boolean;
 }) {
   const router = useRouter();
   const [d, setD] = useState({ title: initial.title, description: initial.description, minutes: initial.minutes, categoryId: initial.categoryId, collectionId: initial.collectionId });
@@ -64,6 +67,9 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   }, [menu]);
 
   const locked = initial.status !== 'draft';
+  const backHref = live ? '/admin/live' : '/admin/quizzes';
+  const noun = live ? 'set' : 'quiz';
+  const full = live && list.length >= LIVE_MAX;
   const touch = () => { setDirty(true); setMsg(null); };
   const setDetail = (k: keyof typeof d) => (v: string) => { setD((p) => ({ ...p, [k]: v })); touch(); };
   const changeList = (fn: (prev: BuilderQuestion[]) => BuilderQuestion[]) => { setList(fn); touch(); };
@@ -139,13 +145,22 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
 
   /** Saves the quiz as it is on the page (as a draft) and returns its id, or null if something needs fixing first. */
   async function persist(): Promise<string | null> {
-    const problem = validateQuiz(d, list, false);
+    return saveAs(d.title.trim());
+  }
+
+  /** One place that talks to the database, for a normal quiz or a live set. */
+  async function saveAs(title: string): Promise<string | null> {
+    const problem = validateQuiz({ ...d, title }, list, false);
     if (problem) { setMsg({ ok: false, text: problem }); return null; }
-    const { data, error } = await createClient().rpc('save_quiz', { p: {
-      id: initial.id, title: d.title.trim(), description: d.description, duration_minutes: Number(d.minutes),
-      category_id: d.categoryId || null, collection_id: d.collectionId || null,
-      questions: list.map((q) => ({ question_id: q.id, marks_correct: parseMarks(q.marksCorrect), marks_wrong: parseMarks(q.marksWrong) })),
-    } });
+    if (live && list.length > LIVE_MAX) { setMsg({ ok: false, text: `A set has at most ${LIVE_MAX} questions.` }); return null; }
+    const payload = live
+      ? { id: initial.id, title, description: '', duration_minutes: 30, questions: list.map((q) => ({ question_id: q.id })) }
+      : {
+        id: initial.id, title, description: d.description, duration_minutes: Number(d.minutes),
+        category_id: d.categoryId || null, collection_id: d.collectionId || null,
+        questions: list.map((q) => ({ question_id: q.id, marks_correct: parseMarks(q.marksCorrect), marks_wrong: parseMarks(q.marksWrong) })),
+      };
+    const { data, error } = await createClient().rpc(live ? 'save_live_set' : 'save_quiz', { p: payload });
     if (error) { setMsg({ ok: false, text: error.message }); return null; }
     return data as string;
   }
@@ -166,7 +181,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
       }
     }
     setBusy(false); setDirty(false);
-    if (!initial.id || release) { router.replace(`/admin/quizzes/${id}${release ? '?released=1' : '?saved=1'}`); router.refresh(); return; }
+    if (!initial.id || release) { router.replace(`${live ? '/admin/live/sets' : '/admin/quizzes'}/${id}${release ? '?released=1' : '?saved=1'}`); router.refresh(); return; }
     setMsg({ ok: true, text: locked ? 'Changes saved.' : 'Draft saved.' }); router.refresh();
   }
 
@@ -187,35 +202,29 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
   }
   async function goToBankWith(title: string) {
     setBusy(true); setMsg(null);
-    const problem = validateQuiz({ ...d, title }, list, false);
-    if (problem) { setMsg({ ok: false, text: problem }); setBusy(false); return; }
-    const { data, error } = await createClient().rpc('save_quiz', { p: {
-      id: initial.id, title, description: d.description, duration_minutes: Number(d.minutes),
-      category_id: d.categoryId || null, collection_id: d.collectionId || null,
-      questions: list.map((q) => ({ question_id: q.id, marks_correct: parseMarks(q.marksCorrect), marks_wrong: parseMarks(q.marksWrong) })),
-    } });
-    if (error) { setMsg({ ok: false, text: error.message }); setBusy(false); return; }
+    const id = await saveAs(title);
+    if (!id) { setBusy(false); return; }
     setDirty(false);
-    router.push(`/admin/questions?pickFor=${data as string}`);
+    router.push(`/admin/questions?pickFor=${id}`);
   }
 
   const stat = 'flex flex-col whitespace-nowrap rounded-xl bg-cream px-4 py-2.5 text-xs font-semibold text-muted';
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/quizzes" className="inline-block py-2 text-sm font-semibold text-brand hover:underline">← Quizzes</Link>
+        <Link href={backHref} className="inline-block py-2 text-sm font-semibold text-brand hover:underline">{live ? '← Live rooms' : '← Quizzes'}</Link>
         <label className="min-w-[220px] flex-1">
           <span className="sr-only">Quiz title</span>
-          <input value={d.title} onChange={(e) => setDetail('title')(e.target.value)} maxLength={120} placeholder="Quiz title" className={`${input} w-full font-display text-xl font-bold`} />
+          <input value={d.title} onChange={(e) => setDetail('title')(e.target.value)} maxLength={120} placeholder={live ? 'Set title' : 'Quiz title'} className={`${input} w-full font-display text-xl font-bold`} />
         </label>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${STATUS_STYLE[initial.status]}`}>{initial.id ? initial.status : 'draft'}</span>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${STATUS_STYLE[initial.status]}`}>{live ? (list.length === LIVE_MAX ? 'ready' : 'draft') : initial.id ? initial.status : 'draft'}</span>
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || (!dirty && !!initial.id)} onClick={() => save(false)}
                   className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : locked ? 'Save changes' : 'Save draft'}</button>
-          {initial.id && (dirty
+          {initial.id && !live && (dirty
             ? <button type="button" onClick={() => setMsg({ ok: false, text: 'Save your changes first. The preview shows the saved quiz.' })} className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</button>
             : <Link href={`/admin/quizzes/${initial.id}/preview`} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</Link>)}
-          {!locked && <button type="button" disabled={busy} onClick={() => save(true)} className="h-11 rounded-[10px] bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60">Release quiz</button>}
+          {!locked && !live && <button type="button" disabled={busy} onClick={() => save(true)} className="h-11 rounded-[10px] bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60">Release quiz</button>}
         </div>
       </header>
 
@@ -229,6 +238,15 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
 
       <div className="grid items-start gap-5">
         <main className="flex min-w-0 flex-col gap-4">
+          {live ? (
+            <section aria-label="Set details" className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 sm:p-5">
+              <div className={stat}>Questions<span className="font-display text-2xl text-ink">{list.length} <span className="text-base text-muted">of {LIVE_MAX}</span></span></div>
+              <p className="min-w-[220px] flex-1 text-sm text-muted">
+                A set needs exactly {LIVE_MAX} multiple-choice questions, in the order they will be asked. Questions 1–2 are stage 1, 3–5 stage 2, 6–10 stage 3.
+                {list.length < LIVE_MAX && ` ${LIVE_MAX - list.length} more to go.`}
+              </p>
+            </section>
+          ) : (
           <section aria-label="Quiz details" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 sm:p-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-semibold">Timer (minutes)
@@ -264,25 +282,26 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
               </div>
             )}
           </section>
+          )}
 
           {list.length === 0 && (
             <div className="rounded-2xl border border-dashed border-[#9c9ab8] bg-white p-8 text-center text-muted">
               No questions yet.{!locked && ' Create a new one, or add from the question bank.'}
             </div>
           )}
-          <QuizSummary questions={list} />
+          {!live && <QuizSummary questions={list} />}
           <SortableList items={list} getId={(q) => q.id} onMove={move} disabled={locked}
                         renderItem={(q, i, handle) => (
                           <QuestionRow q={q} number={i + 1} total={list.length} locked={locked} handle={handle}
-                                       onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => askRemove(i)} onEdit={() => void openEdit(q.id)} />
+                                       onMarks={(f, v) => setMarks(i, f, v)} onMove={(to) => move(i, to)} onRemove={() => askRemove(i)} onEdit={() => void openEdit(q.id)} hideMarks={live} />
                         )} />
           <div ref={listEnd} />
 
           {!locked && (
             <>
               <div ref={addWrap} className="relative">
-                <button type="button" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}
-                        className="h-11 rounded-[10px] bg-night px-5 text-sm font-semibold text-white">+ Add question</button>
+                <button type="button" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)} disabled={full}
+                        className="h-11 disabled:opacity-50 rounded-[10px] bg-night px-5 text-sm font-semibold text-white">{full ? 'Set is full (10)' : '+ Add question'}</button>
                 {menu && (
                   <div ref={addMenu} role="menu" className={`absolute left-0 z-20 ${menuUp ? 'bottom-12' : 'top-12'} flex w-72 flex-col rounded-xl border border-line bg-white p-1.5 shadow-lg`}>
                     <button type="button" role="menuitem" onClick={() => { setMenu(false); setCreating(true); }} className="flex flex-col rounded-lg p-3 text-left hover:bg-cream">
@@ -297,7 +316,7 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
             </>
           )}
 
-          {initial.id && (
+          {initial.id && !live && (
             <section aria-label="Archive or delete" className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
               <QuizStatusActions id={initial.id} title={d.title || 'this quiz'} status={initial.status} attempts={initial.attempts} onDeleted={() => router.push('/admin/quizzes')} />
             </section>
@@ -307,10 +326,10 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
       </div>
 
       {askTitle && (
-        <Modal title="Name your quiz" onClose={() => setAskTitle(false)}>
+        <Modal title={`Name your ${noun}`} onClose={() => setAskTitle(false)}>
           <form onSubmit={(e) => { e.preventDefault(); confirmTitle(); }} className="flex flex-col gap-4">
-            <h2 className="font-display text-2xl font-bold">Name your quiz first</h2>
-            <p className="text-sm leading-relaxed text-muted">The quiz is saved as a draft before the question bank opens, so nothing is lost. You can change the title later.</p>
+            <h2 className="font-display text-2xl font-bold">Name your {noun} first</h2>
+            <p className="text-sm leading-relaxed text-muted">The {noun} is saved as a draft before the question bank opens, so nothing is lost. You can change the title later.</p>
             <input autoFocus value={titleDraft} onChange={(e) => setTitleDraft(e.target.value)} maxLength={120} placeholder="Quiz title" aria-label="Quiz title" className={`${input} w-full`} />
             <div className="flex flex-wrap justify-end gap-2.5">
               <button type="button" onClick={() => setAskTitle(false)} className="h-11 rounded-[10px] px-4 text-sm font-semibold text-[#3b3a55]">Cancel</button>
@@ -336,13 +355,13 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
       {creating && (
         <Modal title="Create a new question" onClose={() => setCreating(false)} wide dismissable={false}>
           <QuestionEditor initial={blankQuestion()} categories={categories} tags={tags} defaultNote={defaultNote} usage={[]}
-                          embedded={{ onSaved: (id) => void onNewQuestionSaved(id), onCancel: () => setCreating(false) }} />
+                          embedded={{ onSaved: (id) => void onNewQuestionSaved(id), onCancel: () => setCreating(false), mcqOnly: live }} />
         </Modal>
       )}
       {editing && (
         <Modal title="Edit question" onClose={() => setEditing(null)} wide dismissable={false}>
           <QuestionEditor initial={editing.initial} categories={categories} tags={tags} defaultNote={defaultNote} usage={editing.usage}
-                          embedded={{ onSaved: (id) => void onEdited(id), onCancel: () => setEditing(null) }} />
+                          embedded={{ onSaved: (id) => void onEdited(id), onCancel: () => setEditing(null), mcqOnly: live }} />
         </Modal>
       )}
       {pendingBank && <AddToBankDialog question={pendingBank} quizTitle={d.title} onChoose={(v) => void chooseBank(v)}

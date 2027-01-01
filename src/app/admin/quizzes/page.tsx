@@ -25,8 +25,8 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
 
   const [rows, counts] = await Promise.all([
     supabase.from('quizzes').select('id, title, status, duration_minutes, created_at, released_at, collection:collections(name), quiz_questions(count)')
-      .eq('status', active).order(active === 'draft' ? 'created_at' : 'released_at', { ascending: false, nullsFirst: false }),
-    supabase.from('quizzes').select('status'),
+      .eq('kind', 'quiz').eq('status', active).order(active === 'draft' ? 'created_at' : 'released_at', { ascending: false, nullsFirst: false }),
+    supabase.from('quizzes').select('status').eq('kind', 'quiz'),
   ]);
   const list = (rows.data ?? []) as unknown as Row[];
   const insights = list.length

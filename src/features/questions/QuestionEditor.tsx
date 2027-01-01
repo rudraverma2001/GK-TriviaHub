@@ -20,7 +20,7 @@ export type Usage = { quiz_id: string; title: string; status: 'draft' | 'release
 const LETTERS = ['A', 'B', 'C', 'D'];
 const blank = (t: string) => !t.replace(/\s/g, '');
 
-export type EmbeddedOptions = { onSaved: (id: string) => void; onCancel: () => void };
+export type EmbeddedOptions = { onSaved: (id: string) => void; onCancel: () => void; mcqOnly?: boolean };
 
 /** `embedded` is used inside the quiz builder: no page chrome, no drafts, and the caller decides what happens after saving. */
 export function QuestionEditor({ initial, categories, tags: initialTags, defaultNote, usage, embedded }: {
@@ -106,7 +106,7 @@ export function QuestionEditor({ initial, categories, tags: initialTags, default
           <section className={card} aria-labelledby="q-type">
             <h2 id="q-type" className={label}>Question type</h2>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Question type">
-              {([['mcq', 'Multiple choice'], ['one_word', 'One word answer']] as const).map(([v, t]) => (
+              {([['mcq', 'Multiple choice'], ['one_word', 'One word answer']] as const).filter(([v]) => !embedded?.mcqOnly || v === 'mcq').map(([v, t]) => (
                 <button key={v} type="button" role="radio" aria-checked={s.type === v} disabled={inLiveQuiz && s.type !== v}
                         onClick={() => set('type', v)}
                         className={`h-10 rounded-full border px-4 text-sm font-semibold disabled:opacity-40 ${s.type === v ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}>{t}</button>

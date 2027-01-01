@@ -13,16 +13,18 @@ export async function AppHeader() {
   const { data } = await getAuthUser(supabase);
   let name = '';
   let isAdmin = false;
+  let canRooms = false;
   let newDecisions = 0;
   let adminAlerts = 0;
   if (data.user) {
     const [{ data: profile }, notices] = await Promise.all([
-      supabase.from('profiles').select('display_name, role').eq('id', data.user.id).single(),
+      supabase.from('profiles').select('display_name, role, can_join_rooms').eq('id', data.user.id).single(),
       supabase.from('challenge_notices').select('id', { count: 'exact', head: true }).is('seen_at', null),
     ]);
     newDecisions = notices.count ?? 0;
     name = profile?.display_name || data.user.email || 'You';
     isAdmin = profile?.role === 'admin';
+    canRooms = !!profile?.can_join_rooms;
     if (isAdmin) adminAlerts = (await getAdminInbox(supabase)).total;
   }
 
@@ -39,6 +41,9 @@ export async function AppHeader() {
         <div className="flex items-center gap-2">
           {data.user ? (
             <>
+              {canRooms && (
+                <Link href="/live" className="rounded-lg border border-white/30 px-3 py-1.5 text-sm font-semibold hover:bg-night-2">Join live room</Link>
+              )}
               {isAdmin && (
                 <Link href="/admin" className="flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-sm font-bold text-ink hover:opacity-90"
                       aria-label={adminAlerts > 0 ? `Admin, ${adminAlerts} waiting for you` : 'Admin'}>

@@ -10,6 +10,8 @@ type Props = {
   onMarks: (field: 'marksCorrect' | 'marksWrong', value: string) => void;
   onMove: (to: number) => void; onRemove: () => void;
   onEdit: () => void;
+  /** Live-room sets have no marks. */
+  hideMarks?: boolean;
   handle: SortableHandle;
 };
 
@@ -25,7 +27,7 @@ function MarksInput({ label, prefix, value, disabled, onChange }: { label: strin
   );
 }
 
-export function QuestionRow({ q, number, total, locked, onMarks, onMove, onRemove, onEdit, handle }: Props) {
+export function QuestionRow({ q, number, total, locked, onMarks, onMove, onRemove, onEdit, hideMarks, handle }: Props) {
   const move = 'flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-white text-sm disabled:opacity-30';
   return (
     <article className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 ${handle.dragging ? 'border-brand' : 'border-line'}`}>
@@ -34,11 +36,13 @@ export function QuestionRow({ q, number, total, locked, onMarks, onMove, onRemov
         <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-night font-display text-sm font-bold text-white">{number}</span>
         <span className="rounded-full bg-[#ecebf3] px-2.5 py-0.5 text-xs font-semibold">{q.type === 'mcq' ? 'MCQ' : 'One word'}</span>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${difficultyChip(q.difficulty)}`}>{difficultyLabel(q.difficulty)}</span>
-        <span className="text-xs font-medium text-muted">{q.inBank ? 'From question bank' : 'Only in this quiz'}</span>
+        <span className="text-xs font-medium text-muted">{q.inBank ? 'From question bank' : hideMarks ? 'Only in this set' : 'Only in this quiz'}</span>
         <button type="button" onClick={onEdit} className="py-2 text-sm font-semibold text-brand hover:underline">Edit question</button>
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          <MarksInput label={`Marks for correct, question ${number}`} prefix="Correct +" value={q.marksCorrect} disabled={locked} onChange={(v) => onMarks('marksCorrect', v)} />
-          <MarksInput label={`Marks deducted for wrong, question ${number}`} prefix="Wrong −" value={q.marksWrong} disabled={locked} onChange={(v) => onMarks('marksWrong', v)} />
+          {!hideMarks && <>
+            <MarksInput label={`Marks for correct, question ${number}`} prefix="Correct +" value={q.marksCorrect} disabled={locked} onChange={(v) => onMarks('marksCorrect', v)} />
+            <MarksInput label={`Marks deducted for wrong, question ${number}`} prefix="Wrong −" value={q.marksWrong} disabled={locked} onChange={(v) => onMarks('marksWrong', v)} />
+          </>}
           {!locked && (
             <div className="flex gap-1.5">
               <button type="button" className={move} aria-label={`Move question ${number} up`} disabled={number === 1} onClick={() => onMove(number - 2)}>↑</button>
