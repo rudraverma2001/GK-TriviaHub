@@ -18,8 +18,8 @@ function answerText(q: BuilderQuestion): string {
 }
 
 /** Every question of a quiz as one line, to see and reorder many at once. A line opens to show the whole question. */
-export function QuizPreview({ quizId, title, status, minutes, questions }: {
-  quizId: string; title: string; status: QuizStatus; minutes: number; questions: BuilderQuestion[];
+export function QuizPreview({ quizId, title, status, minutes, questions, live = false }: {
+  quizId: string; title: string; status: QuizStatus; minutes: number; questions: BuilderQuestion[]; live?: boolean;
 }) {
   const router = useRouter();
   const [list, setList] = useState(questions);
@@ -28,6 +28,7 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const locked = status !== 'draft';
+  const backHref = live ? `/admin/live/sets/${quizId}` : `/admin/quizzes/${quizId}`;
   const changed = list.some((q, i) => q.id !== questions[i]?.id);
   const allOpen = list.length > 0 && open.size === list.length;
 
@@ -54,10 +55,10 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <Link href={`/admin/quizzes/${quizId}`} className="text-sm font-semibold text-brand hover:underline">← Back to the quiz</Link>
-          <h1 className="mt-1 break-words font-display text-3xl font-bold sm:text-[32px]">{title || 'Untitled quiz'}</h1>
+          <Link href={backHref} className="text-sm font-semibold text-brand hover:underline">{live ? '← Back to the set' : '← Back to the quiz'}</Link>
+          <h1 className="mt-1 break-words font-display text-3xl font-bold sm:text-[32px]">{title || (live ? 'Untitled set' : 'Untitled quiz')}</h1>
           <p className="text-sm text-muted">
-            Preview · {list.length} question{list.length === 1 ? '' : 's'} · {formatMarks(totalMarks(list))} marks · {minutes} min
+            Preview · {list.length} question{list.length === 1 ? '' : 's'}{live ? ' · question 1–2 stage 1, 3–7 stage 2, 8–12 stage 3' : ` · ${formatMarks(totalMarks(list))} marks · ${minutes} min`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -77,14 +78,14 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
         </div>
       </div>
 
-      <QuizSummary questions={list} />
+      <QuizSummary questions={list} noun={live ? 'set' : 'quiz'} />
 
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`rounded-xl p-3 text-sm font-medium ${msg.ok ? 'bg-[#dcfce7] text-good' : 'bg-[#fde2e4] text-danger'}`}>{msg.text}</p>}
       {changed && <p className="rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-sm">The new order is not saved yet. Press <strong>Save order</strong> to keep it.</p>}
       {!locked && list.length > 1 && <p className="text-sm text-muted">Drag the ⠿ handle to reorder. With a keyboard, focus the handle and press <kbd className="rounded border border-line-strong bg-white px-1.5">Alt</kbd> + <kbd className="rounded border border-line-strong bg-white px-1.5">↑</kbd> or <kbd className="rounded border border-line-strong bg-white px-1.5">↓</kbd>.</p>}
-      {locked && <p className="text-sm text-muted">This quiz is {status}, so its order is locked.</p>}
+      {locked && <p className="text-sm text-muted">This {live ? 'set' : 'quiz'} is {status}, so its order is locked.</p>}
 
-      {list.length === 0 && <div className="rounded-2xl border border-dashed border-[#9c9ab8] bg-white p-8 text-center text-muted">This quiz has no questions yet.</div>}
+      {list.length === 0 && <div className="rounded-2xl border border-dashed border-[#9c9ab8] bg-white p-8 text-center text-muted">This {live ? 'set' : 'quiz'} has no questions yet.</div>}
       <SortableList items={list} getId={(q) => q.id} disabled={locked} className="flex flex-col gap-1.5"
                     onMove={(from, to) => { setList((p) => moveItem(p, from, to)); setMsg(null); }}
                     renderItem={(q, i, handle) => {
@@ -99,7 +100,9 @@ export function QuizPreview({ quizId, title, status, minutes, questions }: {
                             {ans && <span title={ans} className="hidden max-w-[180px] flex-none truncate rounded-md border border-good bg-[#f0fdf4] px-2 py-0.5 text-xs font-semibold text-good md:inline">{ans}</span>}
                             <span className={`${chip} hidden sm:inline ${difficultyChip(q.difficulty)}`}>{difficultyLabel(q.difficulty)}</span>
                             <span className={`${chip} hidden bg-[#ecebf3] lg:inline`}>{q.type === 'mcq' ? 'MCQ' : 'One word'}</span>
-                            <span className="flex-none text-xs font-semibold text-muted">+{formatMarks(Number(q.marksCorrect))}{Number(q.marksWrong) > 0 ? ` / −${formatMarks(Number(q.marksWrong))}` : ''}</span>
+                            {live
+                              ? <span className="flex-none text-xs font-semibold text-muted">Stage {i < 2 ? 1 : i < 7 ? 2 : 3}</span>
+                              : <span className="flex-none text-xs font-semibold text-muted">+{formatMarks(Number(q.marksCorrect))}{Number(q.marksWrong) > 0 ? ` / −${formatMarks(Number(q.marksWrong))}` : ''}</span>}
                             <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} details of question ${i + 1}`} onClick={() => toggle(q.id)}
                                     className="flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-cream">{isOpen ? '▴' : '▾'}</button>
                           </div>

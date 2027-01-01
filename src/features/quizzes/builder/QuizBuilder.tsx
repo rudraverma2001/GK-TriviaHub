@@ -222,9 +222,9 @@ export function QuizBuilder({ initial, categories, collections, tags, defaultNot
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || (!dirty && !!initial.id)} onClick={() => save(false)}
                   className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : locked ? 'Save changes' : 'Save draft'}</button>
-          {initial.id && !live && (dirty
-            ? <button type="button" onClick={() => setMsg({ ok: false, text: 'Save your changes first. The preview shows the saved quiz.' })} className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</button>
-            : <Link href={`/admin/quizzes/${initial.id}/preview`} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</Link>)}
+          {initial.id && (dirty
+            ? <button type="button" onClick={() => setMsg({ ok: false, text: `Save your changes first. The preview shows the saved ${noun}.` })} className="h-11 rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</button>
+            : <Link href={`${live ? '/admin/live/sets' : '/admin/quizzes'}/${initial.id}/preview`} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-white px-5 text-sm font-semibold">Preview</Link>)}
           {!locked && !live && <button type="button" disabled={busy} onClick={() => save(true)} className="h-11 rounded-[10px] bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60">Release quiz</button>}
         </div>
       </header>
