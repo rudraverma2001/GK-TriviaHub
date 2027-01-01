@@ -20,11 +20,11 @@ export function OptionBox({ index, text, tone, onClick }: { index: number; text:
   const inner = (
     <>
       <span className={`flex w-10 shrink-0 items-center justify-center self-stretch font-bold ${t.badge}`}>{LETTERS[index]}</span>
-      <span className="min-w-0 flex-1 break-words px-3 py-3 text-left text-[15px]">{tone === 'blank' ? '' : text}</span>
+      <span className="min-w-0 flex-1 break-words px-3 py-3 text-left text-[15px] lg:px-4 lg:text-[17px]">{tone === 'blank' ? '' : text}</span>
       {tone === 'locked' && <span className="flex items-center pr-3.5"><LockIcon size={16} /></span>}
     </>
   );
-  const cls = `flex min-h-[52px] w-full items-stretch overflow-hidden rounded-xl border-2 transition-all duration-200 ${t.box}`;
+  const cls = `flex min-h-[52px] w-full items-stretch lg:min-h-[64px] lg:text-[17px] overflow-hidden rounded-xl border-2 transition-all duration-200 ${t.box}`;
   return onClick
     ? <button type="button" onClick={onClick} className={`${cls} hover:border-[#f4a98a]/60`}>{inner}</button>
     : <div className={cls} aria-hidden={tone === 'blank' || undefined}>{inner}</div>;

@@ -13,17 +13,6 @@ import { loadGuestResult } from './storage';
 import { usePlayer } from './usePlayer';
 import { LogoMark } from '@/components/brand/Logo';
 
-/** Small ring that empties as time runs out. Its white arc is the share of the quiz time still left. */
-function TimerIcon({ share }: { share: number }) {
-  const r = 8, c = 2 * Math.PI * r;
-  return (
-    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="round">
-      <circle cx="12" cy="12" r={r} stroke="rgba(255,255,255,.28)" />
-      <circle cx="12" cy="12" r={r} stroke="#fff" strokeDasharray={c} strokeDashoffset={c * (1 - share)} transform="rotate(-90 12 12)" />
-    </svg>
-  );
-}
-
 function NavButton({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" {...rest}
@@ -81,10 +70,15 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
     setLeaveTo(href);
   };
 
+  const share = p.remaining === null ? 1 : Math.max(0, Math.min(1, p.remaining / (paper.quiz.duration_minutes * 60_000)));
   const timer = (
-    <div role="timer" aria-label="Time left" className={`flex items-center gap-2 rounded-full py-1.5 pl-3 pr-3.5 font-display text-base font-bold tabular-nums text-white transition-colors ${low ? 'bg-[#b91c1c]' : 'bg-night-2'}`}>
-      <TimerIcon share={p.remaining === null ? 1 : Math.max(0, Math.min(1, p.remaining / (paper.quiz.duration_minutes * 60_000)))} />
-      {p.remaining === null ? '--:--' : formatClock(p.remaining)}
+    <div role="timer" aria-label="Time left" className="relative h-[52px] w-[52px] flex-none font-display text-[13px] font-bold tabular-nums text-white">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" strokeWidth="4" strokeLinecap="round" aria-hidden>
+        <circle cx="26" cy="26" r="26" className={`transition-colors ${low ? 'fill-[#b91c1c]' : 'fill-night-2'}`} stroke="none" />
+        <circle cx="26" cy="26" r="21" stroke="rgba(255,255,255,.25)" />
+        <circle cx="26" cy="26" r="21" stroke="#fff" strokeDasharray={2 * Math.PI * 21} strokeDashoffset={2 * Math.PI * 21 * (1 - share)} transform="rotate(-90 26 26)" />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center">{p.remaining === null ? '--:--' : formatClock(p.remaining)}</span>
     </div>
   );
   // Tells screen-reader users once when a minute is left (the timer itself does not speak every second).

@@ -57,12 +57,12 @@ export function LivePlay({ code }: { code: string }) {
 
   return (
     <Frame>
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm">
+      <header className="mx-auto flex max-w-[1280px] items-center justify-between px-4 sm:px-6 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm">
         <span className="font-display font-bold tracking-wide">Room <span className="text-[#f4a98a]">{s.code}</span></span>
         <span className="text-[#b6c6d4]">{inGame ? STAGE_LABEL[s.stage] : ''}</span>
       </header>
 
-      <div className="mx-auto grid max-w-5xl gap-4 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:grid-cols-[1fr_230px]">
+      <div className="mx-auto grid max-w-[1280px] gap-6 px-4 sm:px-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:grid-cols-[1fr_280px]">
         <main id="main" className="min-w-0">
           {ended ? (
             <EndCard s={s} />
@@ -72,7 +72,7 @@ export function LivePlay({ code }: { code: string }) {
               <p className="mt-2 text-[#b6c6d4]">The game will begin shortly.</p>
             </div>
           ) : (
-            <section className="rounded-2xl border border-[#2a4257] bg-[#14202c] p-4 sm:p-5">
+            <section className="rounded-2xl border border-[#2a4257] bg-[#14202c] p-4 sm:p-6 lg:p-8">
               <div className="mb-3 flex items-center justify-between text-sm text-[#b6c6d4]">
                 <span className="font-semibold text-white">Question {s.index} of {s.total}</span>
                 <span className="rounded-full bg-[#243b50] px-3 py-1 font-semibold text-[#f4a98a]">{formatPoints(s.points[s.index - 1])}</span>
@@ -83,7 +83,7 @@ export function LivePlay({ code }: { code: string }) {
               )}
 
               {/* question bar stays empty until the quiz master shows it */}
-              <div className="min-h-[88px] rounded-xl border border-[#2a4257] bg-[#1b2d3e] p-4 text-[17px] leading-relaxed">
+              <div className="min-h-[88px] rounded-xl border border-[#2a4257] bg-[#1b2d3e] p-4 text-[17px] leading-relaxed lg:p-6 lg:text-[21px]">
                 {s.question && <>
                   {s.question.image_path && (
                     // eslint-disable-next-line @next/next/no-img-element
