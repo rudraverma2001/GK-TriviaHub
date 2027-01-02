@@ -72,8 +72,8 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
 
   const share = p.remaining === null ? 1 : Math.max(0, Math.min(1, p.remaining / (paper.quiz.duration_minutes * 60_000)));
   const timer = (
-    <div role="timer" aria-label="Time left" className="relative h-[52px] w-[52px] flex-none font-display text-[13px] font-bold tabular-nums text-white">
-      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" strokeWidth="4" strokeLinecap="round" aria-hidden>
+    <div role="timer" aria-label="Time left" className="relative h-[58px] w-[58px] flex-none font-display text-[14px] font-bold tabular-nums text-white">
+      <svg width="58" height="58" viewBox="0 0 52 52" fill="none" strokeWidth="4" strokeLinecap="round" aria-hidden>
         <circle cx="26" cy="26" r="26" className={`transition-colors ${low ? 'fill-[#b91c1c]' : 'fill-night-2'}`} stroke="none" />
         <circle cx="26" cy="26" r="21" stroke="rgba(255,255,255,.25)" />
         <circle cx="26" cy="26" r="21" stroke="#fff" strokeDasharray={2 * Math.PI * 21} strokeDashoffset={2 * Math.PI * 21 * (1 - share)} transform="rotate(-90 26 26)" />
@@ -120,7 +120,10 @@ export function Player({ paper, attempt, viewerName }: { paper: Paper; attempt: 
           </div>
         </header>
         <div className="bg-cream">
-          <div className="mx-auto flex max-w-[1280px] items-center justify-end gap-3 px-4 py-3 sm:px-6">{timer}{submitBtn}</div>
+          <div className="mx-auto flex max-w-[1280px] items-center justify-end px-4 py-2 sm:px-6">
+            {/* on wide screens this row is as wide as the question panel below it, so the timer lines up with the panel's left edge */}
+            <div className="flex items-center justify-end gap-3 lg:w-[280px] lg:justify-between">{timer}{submitBtn}</div>
+          </div>
         </div>
       </div>
 
